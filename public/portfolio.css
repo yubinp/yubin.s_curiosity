@@ -688,3 +688,7 @@ html[data-gpage=info] .simple-hero{padding-left:0;padding-right:0}
  html .work-first .v15-home-intro .q-belt{width:100%;margin:0;padding-top:12px;padding-bottom:12px}
 }
 
+/* portfolio-port-old-to-new · 2026-12-01: metric hero line + 7th About scrap */
+.hero-proof{font-size:14px;line-height:1.7}
+.hero-proof strong{font-weight:650}
+@media(min-width:761px){.scrap-board{height:500px}}
