@@ -1,6 +1,6 @@
 # Yubin Park — Product Design
 
-Current version: **2.0.12 · PC 첫 화면·About 정렬** (2026-11-18). Previous: 2.0.11 · 한글 Pretendard.
+Current version: **2.0.13 · PC 첫 화면 롤백** (2026-12-08). Previous: 2.0.12 · PC 첫 화면·About 정렬.
 
 Hidden door: on the About page in Korean, drag the footer name onto the logo to open `versions.html` (desktop only). The page lists the major versions first, with every version under a fold. History in [CHANGELOG.md](CHANGELOG.md).
 
@@ -65,4 +65,4 @@ Selected typography from the shared URL is now live. Large title 77/30px, line 1
 Korean glyphs now use Pretendard Variable v1.3.9 (dynamic subset, official CDN); Geist/Boldonse remain first for Latin. The type comparison uses the same Korean fallback. Typography values and per-case background palettes remain unchanged.
 
 
-Desktop hero (761px+): title left, both existing intro paragraphs right, full-width question belt below; compact home-only title leading and size. Phone homepage remains unchanged pending mobile concept selection. About hero now uses the same horizontal page edge as Lab.
+Desktop hero (761px+) is back to the 2.0.11 layout as of 2.0.13 (2.0.12's two-column hero was rolled back). Phone homepage remains unchanged pending mobile concept selection. About hero uses the same horizontal page edge as Lab.

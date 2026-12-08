@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.13 · PC 첫 화면 롤백 — 2026-12-08
+- Desktop homepage returns to the 2.0.11 layout: centred title at the larger size, question belt and intro paragraphs below it. 2.0.12's two-column hero revealed the cases earlier but read with less impact.
+- Only the 2.0.12 desktop hero CSS is removed. The `hero-summary` / `hero-questions-band` wrappers stay in the HTML and stay transparent, so no page markup changes.
+- Kept from 2.0.12: About hero on the shared page edge.
+- Checked by screenshot at 1280, 1440, 1920 and 390px: Home is pixel-identical to 2.0.11, About to 2.0.12; phone is unchanged.
+
 ## 2.0.12 · PC 첫 화면·About 정렬 — 2026-11-18
 - Desktop homepage: align title left and the existing two intro paragraphs right; put the full-width question wheel beneath both. Reduce only the desktop home title size/leading and hero padding to reveal work earlier.
 - Preserve the mobile homepage and all content while mobile concepts await selection.
