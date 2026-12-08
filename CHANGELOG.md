@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 · 구포폴 장점 이식 — 2026-12-08
+- Home hero: one metric line (CTR 2% → 10% ×5 · v1 design system · AI playlist PoC in one month).
+- CTR, Catalina and Admin: summary box at the top of each case (Role / Scope / Problem / What I did / Outcome / What it proves), from the approved draft.
+- Catalina: market context from Spotify Loud & Clear ($11B+ paid out in 2025, up from $10B in 2024).
+- About: behavioural-economics learning note and SCA barista scrap.
+- No screens changed; the four overstated claims from the old Framer portfolio were not carried over.
+- Numbered 2.3.0 because 2.1.0 (PR #32) and 2.2.0 (PR #33) are still waiting.
+
 ## 2.0.13 · PC 첫 화면 롤백 — 2026-12-08
 - Desktop homepage returns to the 2.0.11 layout: centred title at the larger size, question belt and intro paragraphs below it. 2.0.12's two-column hero revealed the cases earlier but read with less impact.
 - Only the 2.0.12 desktop hero CSS is removed. The `hero-summary` / `hero-questions-band` wrappers stay in the HTML and stay transparent, so no page markup changes.
