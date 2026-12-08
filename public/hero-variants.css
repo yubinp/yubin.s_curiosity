@@ -1,0 +1,88 @@
+/* hero-preview.html only · first-screen variants (B, C, D) compared with the live home (A).
+   Nothing here loads on index.html. Every rule is scoped to html[data-hero]. */
+
+:root{--hv-ctr:#36d1b0;--hv-cat:#c38bff;--hv-adm:#ffb08a;--hv-peek:150px}
+
+/* ---------- shared: B, C, D give the sentence the whole first screen ---------- */
+html:is([data-hero=b],[data-hero=c],[data-hero=d]) body.work-first .home-intro.v15-home-intro{
+  display:flex!important;flex-direction:column;align-items:center;justify-content:center;
+  min-height:calc(100svh - var(--hdr-h,58px));padding:0 0 4vh!important;margin:0;text-align:center;position:relative;gap:0}
+html:is([data-hero=b],[data-hero=c],[data-hero=d]) .v15-home-intro .hero-head{align-items:center}
+html:is([data-hero=b],[data-hero=c],[data-hero=d]) .v15-home-intro>.eyebrow{margin:0 0 8px}
+
+/* the question belt and the two intro paragraphs move below the cases (JS moves the node) */
+.hv-below{display:none}
+html:is([data-hero=b],[data-hero=c],[data-hero=d]) .hv-below{display:block;padding:72px 0 24px;text-align:center}
+html:is([data-hero=b],[data-hero=c],[data-hero=d]) .hv-below .v15-hero-copy{display:flex;flex-direction:column;align-items:center;gap:24px}
+html:is([data-hero=b],[data-hero=c],[data-hero=d]) .hv-below .hero-summary{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:640px}
+
+/* B and D: three cases in one row so all three can be seen together */
+html:is([data-hero=b],[data-hero=d]) body.work-first .projects{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 16px}
+html:is([data-hero=b],[data-hero=d]) body.work-first .project-art{height:clamp(200px,18vw,280px)}
+
+/* ---------- B · one sentence + peek ---------- */
+html[data-hero=b] body.work-first .home-intro.v15-home-intro{min-height:calc(100svh - var(--hdr-h,58px) - var(--hv-peek))}
+
+/* ---------- C · constellation ---------- */
+.hv-orbit{display:none}
+html[data-hero=c] .hv-orbit{display:block;position:absolute;inset:0;pointer-events:none}
+.hv-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hv-lines polyline{fill:none;stroke:color-mix(in srgb,var(--ink) 22%,transparent);stroke-width:1;stroke-dasharray:2 6}
+.hv-star{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%) translate3d(var(--px,0px),var(--py,0px),0);
+  pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--ink);width:max-content;max-width:240px}
+.hv-star i{width:9px;height:9px;border-radius:50%;background:var(--c);
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 16%,transparent),0 0 46px 14px color-mix(in srgb,var(--c) 40%,transparent);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.hv-star .hv-name{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.hv-star .hv-line{font-size:14px;color:var(--muted);line-height:1.4}
+.hv-star .hv-line b{color:var(--ink);font-weight:500}
+.hv-star:hover i,.hv-star:focus-visible i{transform:scale(1.6);box-shadow:0 0 0 8px color-mix(in srgb,var(--c) 22%,transparent),0 0 70px 24px color-mix(in srgb,var(--c) 55%,transparent)}
+.hv-star:hover .hv-line,.hv-star:focus-visible .hv-line{color:var(--ink)}
+
+/* ---------- D · landing ---------- */
+.hv-cue{display:none}
+html[data-hero=d] .hv-cue{display:flex;position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);flex-direction:column;align-items:center;gap:12px;
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+html[data-hero=d] .hv-cue i{display:block;width:1px;height:44px;background:linear-gradient(var(--muted),transparent);transform-origin:top;animation:hv-cue 2.2s cubic-bezier(.6,0,.2,1) infinite}
+@keyframes hv-cue{0%{transform:scaleY(0);opacity:1}60%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+html[data-hero=d] .v15-home-intro .hero-head,html[data-hero=d] .v15-home-intro>.eyebrow{will-change:transform,opacity}
+html[data-hero=d] body.work-first .projects{perspective:1400px}
+html[data-hero=d] body.work-first .project{opacity:0;transform:translate3d(0,90px,-320px) rotateX(18deg);transform-origin:50% 100%;
+  transition:opacity .7s ease,transform 1.1s cubic-bezier(.16,.84,.24,1)}
+html[data-hero=d] body.work-first .projects.hv-landed .project{opacity:1;transform:none}
+html[data-hero=d] body.work-first .project:nth-child(2){transition-delay:.12s}
+html[data-hero=d] body.work-first .project:nth-child(3){transition-delay:.24s}
+
+/* ---------- variant switcher (preview only) ---------- */
+.hv-switch{position:fixed;left:var(--edge,24px);top:calc(var(--hdr-h,58px) + 16px);z-index:200;display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+  font:500 12px/1.4 Geist,"Pretendard Variable",sans-serif;color:#f3f4f8;pointer-events:none}
+.hv-switch-bar{pointer-events:auto;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;
+  background:rgba(12,14,22,.72);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.hv-switch-bar>span{padding:0 10px 0 12px;color:rgba(243,244,248,.6);font-size:11px;letter-spacing:.04em}
+.hv-switch button{border:0;background:none;color:inherit;font:inherit;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.hv-switch button[aria-pressed=true]{background:#f3f4f8;color:#0b0d14}
+.hv-switch-note{pointer-events:auto;max-width:340px;text-align:left;padding:6px 12px;border-radius:8px;background:rgba(12,14,22,.6);color:rgba(243,244,248,.82);font-size:12px}
+html:not(.dark) .hv-switch-bar{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.1);color:#0b0d14}
+html:not(.dark) .hv-switch button[aria-pressed=true]{background:#0b0d14;color:#fff}
+html:not(.dark) .hv-switch-note{background:rgba(255,255,255,.8);color:#0b0d14}
+@media print{.hv-switch{display:none}}
+
+/* ---------- phones ---------- */
+@media (max-width:760px){
+  :root{--hv-peek:120px}
+  html[data-hero=c] .hv-orbit{position:static;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:40px}
+  html[data-hero=c] .hv-lines{display:none}
+  html[data-hero=c] .hv-star{position:static;transform:none;max-width:none;flex-direction:row;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px}
+  html[data-hero=c] .hv-star .hv-line{display:none}
+  html[data-hero=c] .hv-star i{width:7px;height:7px;box-shadow:0 0 16px 4px color-mix(in srgb,var(--c) 45%,transparent)}
+  html:is([data-hero=b],[data-hero=d]) body.work-first .projects{grid-template-columns:1fr}
+  .hv-switch{top:auto;bottom:12px;left:12px;right:12px}
+  .hv-switch-bar>span{display:none}
+  .hv-switch button{padding:7px 10px}
+  .hv-switch-note{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html[data-hero=d] body.work-first .project{opacity:1;transform:none;transition:none}
+  html[data-hero=d] .hv-cue i{animation:none}
+}

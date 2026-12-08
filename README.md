@@ -66,3 +66,5 @@ Korean glyphs now use Pretendard Variable v1.3.9 (dynamic subset, official CDN);
 
 
 Desktop hero (761px+) is back to the 2.0.11 layout as of 2.0.13 (2.0.12's two-column hero was rolled back). Phone homepage remains unchanged pending mobile concept selection. About hero uses the same horizontal page edge as Lab.
+
+First-screen comparison (trial, not linked): `hero-preview.html` shows the live home (A) next to three first-screen variants — B one sentence + case peek, C constellation of cases under the sentence, D cases land on first scroll. Switch with the pill at top-left, keys 1–4, or `?v=b|c|d`. Styles and script (`hero-variants.css`, `hero-variants.js`) load only on that page.
