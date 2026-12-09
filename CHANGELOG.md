@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1 · 태블릿 폭 첫 화면 수정 — 2026-12-09
+- 761–1100px wide windows (small laptops, narrow browser windows) now get the same centred single-column hero as 1101px+.
+- Since the 2.0.13 rollback this range had fallen back to an old two-column grid: the title was squeezed into the left half, five lines tall. 2.0.12's layout had been hiding it.
+- The title scales with the window here (44–72px) so it stays on two lines; the column can no longer grow wider than the screen.
+- Checked: 1280, 1440, 1920, 760 and 390px are pixel-identical to 2.3.0 on Home, CTR and About. check-edges: 0 off the edge.
+
 ## 2.3.0 · 구포폴 장점 이식 — 2026-12-08
 - Home hero: one metric line (CTR 2% → 10% ×5 · v1 design system · AI playlist PoC in one month).
 - CTR, Catalina and Admin: summary box at the top of each case (Role / Scope / Problem / What I did / Outcome / What it proves), from the approved draft.
