@@ -1,6 +1,6 @@
 # Yubin Park — Product Design
 
-Current version: **2.3.0 · 구포폴 장점 이식** (2026-12-08). Previous: 2.0.13 · PC 첫 화면 롤백.
+Current version: **2.3.1 · 태블릿 폭 첫 화면 수정** (2026-12-09). Previous: 2.3.0 · 구포폴 장점 이식.
 
 Hidden door: on the About page in Korean, drag the footer name onto the logo to open `versions.html` (desktop only). The page lists the major versions first, with every version under a fold. History in [CHANGELOG.md](CHANGELOG.md).
 

@@ -366,7 +366,7 @@ html.title-b .chapter-heading h2{font-size:clamp(24px,2.6vw,38px)}
 .with-me li::before{content:"0" counter(wm);font-size:11px;letter-spacing:.04em;color:var(--muted)}
 /* Home: hero centred on wide screens */
 @media(min-width:1101px){
- .work-first .home-intro.v15-home-intro{grid-template-columns:1fr;justify-items:center;text-align:center;gap:26px}
+ .work-first .home-intro.v15-home-intro{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:26px}
  .work-first .v15-home-intro>.eyebrow{justify-self:center}
  .work-first .v15-home-intro .hero-head{align-items:center}
  .work-first .v15-home-intro h1,html[lang=en] .work-first .v15-home-intro h1{max-width:1000px;font-size:clamp(56px,5.6vw,92px)}
@@ -681,3 +681,16 @@ html[data-gpage=info] .simple-hero{padding-left:0;padding-right:0}
 .hero-proof{font-size:14px;line-height:1.7}
 .hero-proof strong{font-weight:650}
 @media(min-width:761px){.scrap-board{height:500px}}
+
+/* 2.3.1 · 761–1100px: the same centred single-column hero as 1101px+.
+   After the 2.0.13 rollback this range fell back to an old two-column grid
+   (title squeezed into the left half). Title scales so it stays on two lines. */
+@media(min-width:761px) and (max-width:1100px){
+ .work-first .home-intro.v15-home-intro{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:26px}
+ .work-first .v15-home-intro>.eyebrow{justify-self:center}
+ .work-first .v15-home-intro .hero-head{align-items:center}
+ html body.work-first .v15-home-intro h1{max-width:min(1000px,100%)!important;font-size:clamp(44px,6vw,72px)!important}
+ .v15-hero-copy{max-width:980px;align-items:center;margin-top:26px}
+ .v15-hero-copy .q-cloud{justify-content:center}
+ .v15-hero-copy .v15-hero-intro,.v15-hero-copy .v15-hero-method{max-width:640px}
+}
