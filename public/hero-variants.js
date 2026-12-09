@@ -58,7 +58,7 @@ addEventListener('resize',()=>{if(root.dataset.hero==='c')drawLines();sheetsFram
 function set(v){if(!VARIANTS.includes(v))v='a';root.dataset.hero=v;root.classList.toggle('hv-polish',v!=='a');
  if(v==='a'){home.after(copy)}else{slot.append(copy)}
  ui.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
- ui.querySelector('.hv-switch-note').textContent=NOTES[v];
+ ui.querySelector('.hv-switch-note').textContent=NOTES[v];ui.querySelectorAll('button').forEach(b=>b.title=NOTES[b.dataset.v]);
  head.style.transform=head.style.opacity='';if(eyebrow)eyebrow.style.opacity='';
  projects.classList.remove('hv-landed');io.disconnect();tint.classList.remove('on');
  cancelAnimationFrame(raf);if(v==='c'){drawLines();raf=requestAnimationFrame(tick)}
