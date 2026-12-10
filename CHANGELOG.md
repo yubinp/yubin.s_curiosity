@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.0 · 홈 케이스 시트 — 2026-12-10
+- Home is now option E from the hero preview: full-screen title with a "3 cases" cue, then one sheet per case that sticks and stacks as you scroll. The next sheet slides over the previous one, which shrinks and dims.
+- Each sheet: number · name · year, title, one metric line, the three questions I asked, "Read case →", and a thumbnail built from the case's own screens (CTR and Catalina crops as WebP; Admin keeps its illustrative UI, labelled).
+- The page tint follows the sheet in view (CTR teal, Catalina violet, Admin peach).
+- Intro paragraphs and the three numbers (5×, v1, one month) move below the cases. The question belt, the old project grid and the hero metric line are removed from Home; the case pages keep their content.
+- Polish pass: home type scale reduced to 5 sizes (12/15/18/22/32), one 160px section rhythm, one card radius and one shadow, fewer blur layers, nothing under 11px. Method and Lab headings use Geist.
+- Short laptop screens (≤820px tall) get tighter sheets; phones get plain stacked cards; reduced motion turns the stacking off.
+- All pages: the theme button uses a drawn icon instead of the "◐" text glyph.
+- Includes 2.3.1. Numbered 2.4.0 because 2.1.0 (PR #32) and 2.2.0 (PR #33) are still waiting.
+- Checked: 390, 760, 1094, 1280, 1440 and 1920px in English and Korean, plus light theme. No sideways scroll, no sheet overflow, no broken images, no console errors. Other pages differ from 2.3.0 only in the header theme icon and footer version. check-edges: 0 off the edge.
+
 ## 2.3.1 · 태블릿 폭 첫 화면 수정 — 2026-12-09
 - 761–1100px wide windows (small laptops, narrow browser windows) now get the same centred single-column hero as 1101px+.
 - Since the 2.0.13 rollback this range had fallen back to an old two-column grid: the title was squeezed into the left half, five lines tall. 2.0.12's layout had been hiding it.
