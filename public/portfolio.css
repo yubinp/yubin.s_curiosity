@@ -731,12 +731,14 @@ html body.work-first .research-symbol{display:none}
 html body.work-first footer{margin-top:var(--home-rhythm)}
 /* case sheets: each case covers the screen and stacks; the previous header stays visible */
 .home-sheets{padding:8px 0 0}
-.home-sheet{position:sticky;top:calc(16px + var(--i)*64px);height:calc(100svh - 160px);margin:0 0 14vh}
+.home-sheet{position:sticky;top:calc(16px + var(--i)*64px);height:min(calc(100svh - 160px),900px);margin:0 0 14vh}
 .home-sheet:last-child{margin-bottom:0}
 .home-sheet-in{height:100%;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:40px;padding:32px;border-radius:28px;
   background:color-mix(in srgb,var(--bg) 72%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);
   -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
-  transform-origin:50% 0;transform:scale(calc(.92 + .08 * var(--p,1) - .04 * var(--cover,0)));filter:brightness(calc(1 - .45 * var(--cover,0)));will-change:transform}
+  transform-origin:50% 0;transform:scale(calc(.92 + .08 * var(--p,1) - .04 * var(--cover,0)));will-change:transform;position:relative}
+/* a covered sheet fades toward the page colour (dark: darker, light: paler); the veil is opaque paint, so nothing behind shows through */
+.home-sheet-in::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:var(--bg);opacity:calc(.5 * var(--cover,0));pointer-events:none;z-index:2}
 .home-sheet-text{display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-width:0;color:var(--ink)}
 .home-label{margin:0;color:var(--muted)}
 .home-sheet h2{margin:16px 0!important}
@@ -754,7 +756,8 @@ html body.work-first footer{margin-top:var(--home-rhythm)}
 html body .home-stage img.home-crop{transition:transform .4s cubic-bezier(.2,.8,.2,1)!important}
 html body .home-sheet:hover img.home-crop{transform:translateY(-4px)}
 .home-crop-ui{overflow:hidden;aspect-ratio:16/11}
-.home-crop-ui .admin-ui{transform:none!important;width:100%!important;margin:0!important;height:100%;box-shadow:none!important}
+/* the illustration is laid out at 580px (its size on a 1440 screen) and scaled to the crop, so it never clips on phones */
+.home-crop-ui .admin-ui{transform:scale(var(--s,1))!important;transform-origin:0 0;width:580px!important;height:399px!important;margin:0!important;box-shadow:none!important}
 .home-thumb-note{position:absolute;left:16px;top:12px;color:var(--muted)}
 /* the sky takes the colour of the case on screen */
 .home-tint{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;
@@ -776,20 +779,49 @@ html body .home-sheet:hover img.home-crop{transform:translateY(-4px)}
   .home-qs li:nth-child(3){display:none}
   html body.work-first .home-sheet h2{font-size:26px!important;margin:12px 0!important}
 }
+/* one column (phones, and tablets held upright): text on top, the thumbnail takes the height
+   that is left, so every sheet fits one screen and the stack still works */
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
+  .home-sheet-in{display:flex;flex-direction:column;gap:24px}
+  .home-sheet-text{flex:none;justify-content:flex-start;gap:20px}
+  .home-stage{flex:1 1 0;min-height:0;aspect-ratio:auto;align-self:stretch;container-type:size}
+  .home-thumb{inset:0;margin:auto;width:min(100cqw,160cqh);height:auto;aspect-ratio:16/10}
+}
 @media (max-width:760px){
-  :root{--home-section:26px;--home-rhythm:96px}
-  .home-sheet{position:static;height:auto;margin:0 0 24px}
-  .home-sheet-in{grid-template-columns:1fr;padding:20px;gap:24px;transform:none;filter:none}
+  :root{--home-section:24px;--home-rhythm:96px;--peek:34px}
+  .home-sheets{padding-top:0}
+  .home-sheet{top:calc(10px + var(--i)*var(--peek));height:calc(100svh - 20px - 2*var(--peek));margin:0 0 12svh}
+  .home-sheet-in{padding:16px 18px 18px;gap:16px;border-radius:22px;-webkit-backdrop-filter:none;backdrop-filter:none;
+    background:color-mix(in srgb,var(--c) 5%,var(--bg));transform:scale(calc(.95 + .05 * var(--p,1) - .03 * var(--cover,0)))}
+  .home-sheet-text{gap:14px}
+  html body.work-first .home-sheet h2{margin:10px 0!important}
+  .home-qs{gap:8px;margin-top:8px}
+  .home-cta{margin-top:14px}
+  .home-stage{border-radius:14px}
+  .home-crop{border-radius:6px;box-shadow:0 10px 24px -8px rgba(0,0,0,.5),0 1px 4px rgba(0,0,0,.25)}
+  .home-thumb-note{left:12px;top:8px}
   .home-about{gap:64px}
   .home-about-copy,.home-stats{grid-template-columns:1fr}
   html body.work-first .research-teaser{padding:24px!important;align-items:stretch}
   html body.work-first .research-teaser>*:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
   html body.work-first .research-teaser>*:last-child p{max-width:none!important}
 }
-/* light theme: covered sheets fade instead of turning grey */
-html:not(.dark) .home-sheet-in{filter:none;opacity:calc(1 - .45 * var(--cover,0))}
+/* shorter phones: fewer questions, so the thumbnail keeps a useful size */
+@media (max-width:760px) and (max-height:700px){.home-qs li:nth-child(3){display:none}}
+@media (max-width:760px) and (max-height:620px){
+  .home-qs li:nth-child(n+2){display:none}
+  html body.work-first .home-sheet h2{font-size:21px!important}
+}
+/* very short screens (phones on their side): no stacking, plain cards */
+@media (max-height:560px){
+  .home-sheet{position:relative;top:auto;height:auto;margin:0 0 24px}
+  .home-sheet-in{height:auto;transform:none!important}
+  .home-sheet-in::after{display:none}
+  .home-stage{flex:none;aspect-ratio:16/10;container-type:normal}
+  .home-thumb{width:100%;height:100%}
+}
 @media (prefers-reduced-motion:reduce){
-  .home-sheet-in{transform:none;filter:none}
+  .home-sheet-in{transform:none}
   html body.work-first .home-cue i{animation:none}
 }
 /* site-wide: the theme switch is a drawn icon, not a text glyph */

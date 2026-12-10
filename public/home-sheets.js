@@ -19,6 +19,9 @@ function frame(){ticking=false;const vh=innerHeight;
   const vis=p*(1-cover);if(vis>best){best=vis;active=sh}});
  if(active&&best>.35){document.documentElement.style.setProperty('--home-tint',getComputedStyle(active).getPropertyValue('--c'));tint.classList.add('on')}
  else tint.classList.remove('on')}
+const uis=[...document.querySelectorAll('.home-crop-ui')];
+const fit=()=>uis.forEach(u=>u.style.setProperty('--s',(u.clientWidth/580).toFixed(4)));
+if(uis.length){fit();if('ResizeObserver' in window)new ResizeObserver(fit).observe(uis[0]);else addEventListener('resize',fit)}
 const ask=()=>{if(!ticking){ticking=true;requestAnimationFrame(frame)}};
 addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);frame();
 })();

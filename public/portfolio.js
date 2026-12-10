@@ -199,7 +199,7 @@ document.querySelectorAll('[data-site-version]').forEach(el=>{el.textContent='v'
  let last=scrollY,ticking=false;
  const on=()=>{ticking=false;const y=scrollY,busy=h.classList.contains('menu-open')||h.contains(document.activeElement);
   if(y>60)r.classList.add('hdr-scrolled');else if(y<20){r.classList.remove('hdr-scrolled','hdr-hidden');}
-  const d=y-last,lim=Math.max(240,(r.scrollHeight-innerHeight)/6);
+  const d=y-last,lim=document.querySelector('.home-sheets')?innerHeight*.5:Math.max(240,(r.scrollHeight-innerHeight)/6);
   if(d<-2){r.classList.remove('hdr-hidden');last=y}else if(d>6){r.classList.toggle('hdr-hidden',y>lim&&!busy);last=y}};
  addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(on)}},{passive:true});
  h.addEventListener('focusin',()=>r.classList.remove('hdr-hidden'));on();

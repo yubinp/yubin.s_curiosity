@@ -6,10 +6,15 @@
 - The page tint follows the sheet in view (CTR teal, Catalina violet, Admin peach).
 - Intro paragraphs and the three numbers (5×, v1, one month) move below the cases. The question belt, the old project grid and the hero metric line are removed from Home; the case pages keep their content.
 - Polish pass: home type scale reduced to 5 sizes (12/15/18/22/32), one 160px section rhythm, one card radius and one shadow, fewer blur layers, nothing under 11px. Method and Lab headings use Geist.
-- Short laptop screens (≤820px tall) get tighter sheets; phones get plain stacked cards; reduced motion turns the stacking off.
+- Phones and upright tablets stack too: one column, text on top, and the thumbnail takes whatever height is left, so each sheet fits one screen. The previous sheet's label stays visible above the next one. Shorter phones show two questions (≤700px tall) or one (≤620px).
+- Short laptop screens (≤820px tall) get tighter sheets. Screens under 560px tall (phones on their side) get plain cards with no stacking. On very wide screens the sheet stops growing at 900px tall.
+- A covered sheet fades toward the page colour with an opaque veil, so nothing behind it shows through (dark and light theme).
+- On Home the header hides once you scroll past half a screen, so it doesn't sit on top of the sheets. It still comes back when you scroll up.
+- The Admin illustration scales to its crop instead of clipping on phones.
 - All pages: the theme button uses a drawn icon instead of the "◐" text glyph.
 - Includes 2.3.1. Numbered 2.4.0 because 2.1.0 (PR #32) and 2.2.0 (PR #33) are still waiting.
-- Checked: 390, 760, 1094, 1280, 1440 and 1920px in English and Korean, plus light theme. No sideways scroll, no sheet overflow, no broken images, no console errors. Other pages differ from 2.3.0 only in the header theme icon and footer version. check-edges: 0 off the edge.
+- Checked at 27 sizes, each scrolled through the hero, every pinned sheet, both hand-overs and past the stack: phones 320×568, 360×740, 375×667, 390×664 (iPhone with Safari bars), 390×844, 430×932; landscape phones 667×375, 844×390, 932×430; tablets 744×1133, 760/761×900, 768×1024, 820×1180, 834×1194, 1024×768, 1024×1366; laptops and desktops 1100/1101×800, 1180×820, 1280×600, 1280×720, 1366×768, 1440×900, 1536×864, 1920×1080, 2560×1440. Phones also in Korean, and dark and light theme.
+- No sideways scroll, no text spilling out of a sheet, "Read case" always on screen while a sheet is pinned, no broken images, no console errors. Other pages differ from 2.3.0 only in the header theme icon and footer version. check-edges: 0 off the edge.
 
 ## 2.3.1 · 태블릿 폭 첫 화면 수정 — 2026-12-09
 - 761–1100px wide windows (small laptops, narrow browser windows) now get the same centred single-column hero as 1101px+.
