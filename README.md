@@ -1,6 +1,6 @@
 # Yubin Park — Product Design
 
-Current version: **2.3.1 · 태블릿 폭 첫 화면 수정** (2026-12-09). Previous: 2.3.0 · 구포폴 장점 이식.
+Current version: **2.4.0 · 홈 케이스 시트** (2026-12-10). Previous: 2.3.1 · 태블릿 폭 첫 화면 수정.
 
 Hidden door: on the About page in Korean, drag the footer name onto the logo to open `versions.html` (desktop only). The page lists the major versions first, with every version under a fold. History in [CHANGELOG.md](CHANGELOG.md).
 
@@ -23,7 +23,7 @@ Every page-level block uses the same edge: `--page` (max content width, 1440px) 
 
 ## Edit
 All current page content and styles are in `public/`.
-- Home: index.html
+- Home: index.html (hero → case sheets → intro and numbers → method → lab; sheet scroll and page tint in home-sheets.js, thumbnails in assets/thumb/)
 - CTR: ctr.html
 - Catalina: krust.html
 - Admin: system.html
