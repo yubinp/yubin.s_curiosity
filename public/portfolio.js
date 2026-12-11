@@ -260,15 +260,15 @@ const motionParams=new URLSearchParams(location.search);
 const motionPreview=motionParams.has('motion')||motionParams.has('celestial');
 const celestialOptions=[
  ['off','00 · 없음','원본 배경과 별 효과만'],
- ['limb','A · Planet Horizon','거대한 행성의 일부와 얇은 대기광'],
- ['rings','B · Ringed Giant','토성처럼 여러 겹의 고리와 그림자'],
+ ['limb','A · Distant Earth','실제 지구 표면과 구름 · 멀리 보이는 지구와 달'],
+ ['rings','B · Distant Saturn','토성 표면 지도와 가는 고리 · 멀리 보이는 작은 행성'],
  ['system','C · Orbital System','여러 천체가 서로 다른 타원 궤도를 따라 공전'],
  ['eclipse','D · Eclipse','항성 앞을 지나는 어두운 행성과 코로나'],
  ['moons','E · Distant Worlds','서로 다른 거리에 놓인 행성과 위성 · 궤도선 없는 공간감'],
  ['atlas','F · Celestial Atlas','비스듬한 궤도면과 미세한 항성 지도']
 ];
 const readNum=(k,def,min,max)=>motionParams.has(k)&&Number.isFinite(Number(motionParams.get(k)))?Math.min(max,Math.max(min,Number(motionParams.get(k)))):def;
-const celestial={mode:celestialOptions.some(x=>x[0]===motionParams.get('celestial'))?motionParams.get('celestial'):'off',opacity:readNum('planetOpacity',78,0,100)/100,scale:readNum('planetScale',100,35,180)/100,x:readNum('planetX',82,0,120)/100,y:readNum('planetY',47,-20,120)/100,speed:readNum('orbitSpeed',100,0,300)/100,lines:motionParams.get('orbitLines')!=='0',stars:motionParams.get('showStars')!=='0'};
+const celestial={mode:celestialOptions.some(x=>x[0]===motionParams.get('celestial'))?motionParams.get('celestial'):'off',opacity:readNum('planetOpacity',90,0,100)/100,scale:readNum('planetScale',48,10,300)/100,x:readNum('planetX',83,0,120)/100,y:readNum('planetY',27,-20,120)/100,speed:readNum('orbitSpeed',100,0,300)/100,lines:motionParams.get('orbitLines')!=='0',stars:motionParams.get('showStars')!=='0'};
 let orbitClock=0;
 
 const advancedModes=['spatial','travel','clusters','starlight','atmosphere'];
@@ -300,9 +300,10 @@ function mountMotionPreview(){
  const skyFields=document.createElement('details');skyFields.open=celestial.mode!=='off';skyFields.innerHTML='<summary>02 · 천체와 궤도</summary><div class="celestial-options"></div><p id="celestial-desc"></p><div id="celestial-controls"></div>';
  panel.insertBefore(skyFields,panel.querySelector('.motion-actions'));
  const extras=document.createElement('style');extras.textContent='#motion-lab details{margin:10px 0;border-top:1px solid #ffffff25;padding-top:8px}#motion-lab summary{cursor:pointer;font:600 13px/1.5 system-ui;padding:3px 0}#motion-lab .celestial-options{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px}#motion-lab .celestial-options button:first-child{grid-column:1/-1}#motion-lab label.celestial-check{justify-content:space-between}#motion-lab label.celestial-check input{width:auto;flex:none}#motion-lab #celestial-controls label{font-size:12px;margin:8px 0}#motion-lab #celestial-controls label>span{min-width:68px}#motion-lab #celestial-controls input[type=range]{flex:1}';document.head.append(extras);
+ const credit=document.createElement('p');credit.style.fontSize='10px';credit.innerHTML='표면 지도: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener" style="color:#bfd2f2;text-decoration:underline">Solar System Scope</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:#bfd2f2">CC BY 4.0</a> · 구형 투영·조명 가공. <span id="celestial-asset-status"></span>';skyFields.append(credit);
  const celestialBtns=skyFields.querySelector('.celestial-options'),celestialControls=skyFields.querySelector('#celestial-controls');
  for(const [id,name] of celestialOptions){const b=document.createElement('button');b.type='button';b.dataset.celestial=id;b.textContent=name;b.onclick=()=>{celestial.mode=id;orbitClock=0;sync()};celestialBtns.append(b)}
- const specs=[['opacity','천체 불투명도',0,100,1],['scale','천체 크기',35,180,5],['x','가로 위치',0,120,1],['y','세로 위치',-20,120,1],['speed','공전 속도',0,300,5]];
+ const specs=[['opacity','천체 불투명도',0,100,1],['scale','천체 크기',10,300,2],['x','가로 위치',0,120,1],['y','세로 위치',-20,120,1],['speed','공전 속도',0,300,5]];
  for(const [key,name,min,max,step] of specs){const label=document.createElement('label');label.innerHTML='<span>'+name+'</span><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" aria-label="'+name+'"><output></output>';const input=label.querySelector('input');input.dataset.celestialControl=key;input.oninput=()=>{celestial[key]=Number(input.value)/100;sync()};celestialControls.append(label)}
  for(const [key,name] of [['lines','궤도선 표시'],['stars','별 레이어 표시']]){const label=document.createElement('label');label.className='celestial-check';label.innerHTML='<span>'+name+'</span><input type="checkbox" aria-label="'+name+'">';const input=label.querySelector('input');input.dataset.celestialControl=key;input.onchange=()=>{celestial[key]=input.checked;sync()};celestialControls.append(label)}
  const restore=document.createElement('button');restore.id='motion-restore';restore.textContent='모션 비교 열기';restore.hidden=true;
@@ -418,7 +419,7 @@ function createCelestialLayer(doc){
  function noise(x,y){const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v}
  function fbm(x,y){let sum=0,a=.5;for(let k=0;k<5;k++){sum+=noise(x,y)*a;x=x*2.07+13.8;y=y*2.03+7.1;a*=.5}return sum}
  const cache={};
- function texture(kind){
+ function proceduralTexture(kind){
   if(cache[kind])return cache[kind];
   const cv=doc.createElement('canvas');cv.width=cv.height=300;const c=cv.getContext('2d'),im=c.createImageData(300,300);
   for(let y=0;y<300;y++)for(let x=0;x<300;x++){
@@ -447,31 +448,66 @@ function createCelestialLayer(doc){
   }
   c.putImageData(im,0,0);cache[kind]=cv;return cv;
  }
+
+ const maps={ocean:'earth',gas:'jupiter',saturn:'saturn',rock:'moon',ice:'neptune',sun:'sun'};
+ const imagery={},pending={},errors=new Set(),photoCache={};
+ const updateStatus=()=>{const el=doc.getElementById('celestial-asset-status');if(el)el.textContent=Object.keys(pending).length?'이미지 로딩 중…':errors.size?'일부 지도 로딩 실패 · 대체 그래픽 사용':Object.keys(imagery).length?'이미지 준비됨':''};
+ function loadMap(name){
+  if(imagery[name]||pending[name]||errors.has(name))return;
+  pending[name]=true;updateStatus();
+  fetch(new URL('assets/celestial/'+name+'.b64',doc.baseURI)).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text()}).then(async b64=>{
+   const im=new Image();im.src='data:image/jpeg;base64,'+b64.trim();await im.decode();
+   const cv=doc.createElement('canvas');cv.width=1024;cv.height=512;const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0,1024,512);
+   imagery[name]=c.getImageData(0,0,1024,512).data;
+   if(name==='clouds'||name==='earth')delete photoCache.ocean;
+  }).catch(()=>errors.add(name)).finally(()=>{delete pending[name];updateStatus()});
+ }
+ function texture(kind){
+  const name=maps[kind]||maps.gas;loadMap(name);if(kind==='ocean')loadMap('clouds');
+  if(!imagery[name])return proceduralTexture(kind==='saturn'?'gas':kind);
+  if(photoCache[kind])return photoCache[kind];
+  const pixels=imagery[name],clouds=kind==='ocean'?imagery.clouds:null,N=512,center=(N-1)/2,R=center-1;
+  const cv=doc.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d'),im=c.createImageData(N,N);
+  function sample(data,u,v,j){const x=((u%1+1)%1)*1023,y=clamp(v)*511,ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,ix1=(ix+1)%1024,iy1=Math.min(511,iy+1);return (data[(iy*1024+ix)*4+j]*(1-fx)+data[(iy*1024+ix1)*4+j]*fx)*(1-fy)+(data[(iy1*1024+ix)*4+j]*(1-fx)+data[(iy1*1024+ix1)*4+j]*fx)*fy}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const nx=(x-center)/R,ny=(y-center)/R,q=nx*nx+ny*ny;
+   if(q>1.005)continue;
+   const z=Math.sqrt(Math.max(0,1-q));
+   const u=.52+Math.atan2(nx,z)/tau+(kind==='gas'?.10:kind==='sun'?.2:0),v=.5+Math.asin(clamp(ny,-1,1))/Math.PI;
+   const p=(y*N+x)*4,dot=nx*-.73+ny*-.28+z*.62,lit=kind==='sun'?.82+.18*z:.035+.965*Math.pow(clamp((dot+.035)/1.035),.72);
+   const rim=kind==='ocean'?Math.pow(1-z,4)*clamp(-nx*.65-ny*.22+.25)*.27:0;
+   const cloud=clouds?clamp((sample(clouds,u,v,0)-25)/215)*.82:0;
+   for(let j=0;j<3;j++){let val=sample(pixels,u,v,j);val=val*(1-cloud)+[231,237,241][j]*cloud;im.data[p+j]=clamp(val*lit+rim*[65,133,245][j],0,255)}
+   im.data[p+3]=Math.round(clamp((1.005-q)*N)*255);
+  }
+  c.putImageData(im,0,0);photoCache[kind]=cv;return cv;
+ }
+
  function glow(x,y,r,col,alpha){if(r<=0)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+col+','+alpha+')');g.addColorStop(.24,'rgba('+col+','+(alpha*.48)+')');g.addColorStop(.63,'rgba('+col+','+(alpha*.11)+')');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
  function sphere(kind,x,y,r,atm=0){
   if(r<=0)return;
-  if(atm){glow(x-r*.09,y-r*.07,r*1.21,kind==='gas'?'226,181,138':'102,162,243',atm*.45)}
+  if(atm){glow(x-r*.09,y-r*.07,r*1.14,kind==='gas'||kind==='saturn'?'226,181,138':'102,162,243',atm*.20)}
   ctx.drawImage(texture(kind),x-r,y-r,r*2,r*2);
   if(atm){
    const g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,'rgba(153,199,255,'+(atm*.75)+')');g.addColorStop(.43,'rgba(109,165,235,'+(atm*.24)+')');g.addColorStop(.75,'rgba(100,160,240,0)');
-   ctx.strokeStyle=g;ctx.lineWidth=Math.max(.6,r*.013);ctx.beginPath();ctx.arc(x,y,r*.985,0,tau);ctx.stroke();
+   ctx.strokeStyle=g;ctx.lineWidth=Math.max(.35,r*.008);ctx.beginPath();ctx.arc(x,y,r*.985,0,tau);ctx.stroke();
   }
  }
  function orbit(x,y,rx,ry,tilt,col,alpha,dashed=false){
-  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,tau);ctx.strokeStyle='rgba('+col+','+alpha+')';ctx.lineWidth=.7;if(dashed)ctx.setLineDash([2,6]);ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,tau);ctx.strokeStyle='rgba('+col+','+alpha+')';ctx.lineWidth=.5;if(dashed)ctx.setLineDash([2,6]);ctx.stroke();ctx.restore();
  }
  function position(x,y,rx,ry,tilt,a){const u=rx*Math.cos(a),v=ry*Math.sin(a);return [x+u*Math.cos(tilt)-v*Math.sin(tilt),y+u*Math.sin(tilt)+v*Math.cos(tilt)]}
  function rings(x,y,r,tilt,front){
   ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
-  for(let k=0;k<43;k++){const q=1.24+k*.035;if(q>1.78&&q<1.93)continue;const alpha=(.12+.30*hash(k,15))*(front?1:.62);ctx.strokeStyle='rgba(195,177,148,'+alpha+')';ctx.lineWidth=Math.max(.6,r*.021);ctx.beginPath();ctx.ellipse(0,0,r*q,r*q*.29,0,front?0:Math.PI,front?Math.PI:tau);ctx.stroke()}
+  for(let k=0;k<43;k++){const q=1.24+k*.035;if(q>1.78&&q<1.93)continue;const alpha=(.10+.31*hash(k,15))*(front?1:.62);ctx.strokeStyle='rgba(195,177,148,'+alpha+')';ctx.lineWidth=Math.max(.25,r*.025);ctx.beginPath();ctx.ellipse(0,0,r*q,r*q*.29,0,front?0:Math.PI,front?Math.PI:tau);ctx.stroke()}
   ctx.restore();
  }
  function sun(x,y,r,t,bright=1){
   glow(x,y,r*4.1,'255,151,65',.22*bright);glow(x,y,r*1.7,'255,193,107',.65*bright);
   sphere('sun',x,y,r,0);
   ctx.save();ctx.translate(x,y);for(let k=0;k<76;k++){
-   const a=k*tau/76+.006*Math.sin(t*.4+k),len=r*(1.04+hash(k,7)*.32),g=ctx.createLinearGradient(Math.cos(a)*r,Math.sin(a)*r,Math.cos(a)*len,Math.sin(a)*len);
-   g.addColorStop(0,'rgba(255,189,99,.37)');g.addColorStop(1,'rgba(255,174,75,0)');ctx.strokeStyle=g;ctx.lineWidth=Math.max(.5,r*.012);ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.97,Math.sin(a)*r*.97);ctx.quadraticCurveTo(Math.cos(a+.025)*r*1.15,Math.sin(a+.025)*r*1.15,Math.cos(a)*len,Math.sin(a)*len);ctx.stroke();
+   const a=k*tau/76+.006*Math.sin(t*.4+k),len=r*(1.02+hash(k,7)*.20),g=ctx.createLinearGradient(Math.cos(a)*r,Math.sin(a)*r,Math.cos(a)*len,Math.sin(a)*len);
+   g.addColorStop(0,'rgba(255,189,99,.20)');g.addColorStop(1,'rgba(255,174,75,0)');ctx.strokeStyle=g;ctx.lineWidth=Math.max(.5,r*.012);ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.97,Math.sin(a)*r*.97);ctx.quadraticCurveTo(Math.cos(a+.025)*r*1.15,Math.sin(a+.025)*r*1.15,Math.cos(a)*len,Math.sin(a)*len);ctx.stroke();
   }ctx.restore();
  }
  function render(w,h,t,px,py,settings){
@@ -481,18 +517,18 @@ function createCelestialLayer(doc){
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
   const base=Math.min(w,h)*settings.scale,x=w*settings.x+px*12,y=h*settings.y+py*10,tilt=-.35;
   if(settings.mode==='limb'){
-   const r=base*.53,xx=x+r*.48,yy=y+base*.08;
-   if(settings.lines)orbit(xx-r*.12,yy+r*.04,r*1.42,r*.62,-.56,'132,172,225',.27);
+   const r=base*.105,xx=x,yy=y;
+   if(settings.lines)orbit(xx,yy,r*3.6,r*1.7,-.56,'132,172,225',.18);
    sphere('ocean',xx,yy,r,.9);
-   const a=t*.016+2.9,p=position(xx,yy,r*1.43,r*.62,-.56,a);sphere('rock',p[0],p[1],base*.037,.13);
+   const a=t*.016+2.9,p=position(xx,yy,r*3.6,r*1.7,-.56,a);sphere('rock',p[0],p[1],r*.27,.10);
   }else if(settings.mode==='rings'){
-   const r=base*.19,angle=-.38+Math.sin(t*.025)*.045;
+   const r=base*.085,angle=-.38+Math.sin(t*.025)*.045;
    if(settings.lines)orbit(x,y,r*2.95,r*.88,angle,'160,190,227',.28);
-   rings(x,y,r,angle,false);sphere('gas',x,y,r,.28);rings(x,y,r,angle,true);
-   const p=position(x,y,r*2.95,r*.88,angle,t*.035+3.8);sphere('ice',p[0],p[1],base*.026,.12);
+   rings(x,y,r,angle,false);sphere('saturn',x,y,r,.16);rings(x,y,r,angle,true);
+   const p=position(x,y,r*2.95,r*.88,angle,t*.035+3.8);sphere('ice',p[0],p[1],base*.011,.08);
   }else if(settings.mode==='system'||settings.mode==='atlas'){
-   const atlas=settings.mode==='atlas',r=base*(atlas?.035:.047);
-   const sizes=[.10,.19,.30,.43],specs=[['rock',.012,.12],['ocean',.022,.075],['gas',.039,.04],['ice',.018,.024]];
+   const atlas=settings.mode==='atlas',r=base*(atlas?.021:.028);
+   const sizes=[.10,.19,.30,.43],specs=[['rock',.006,.12],['ocean',.010,.075],['gas',.018,.04],['ice',.009,.024]];
    if(atlas&&settings.lines){
     for(let i=0;i<3;i++)orbit(x,y,base*.43,base*(.11+i*.048),tilt+i*.61,'113,161,224',.21,true);
     ctx.strokeStyle='rgba(128,169,219,.22)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(x-base*.49,y);ctx.lineTo(x+base*.49,y);ctx.moveTo(x,y-base*.38);ctx.lineTo(x,y+base*.38);ctx.stroke();
@@ -505,19 +541,19 @@ function createCelestialLayer(doc){
     if(atlas&&settings.lines){ctx.fillStyle='rgba(177,202,237,.55)';ctx.font='9px monospace';ctx.fillText('0'+(i+1),p[0]+base*specs[i][1]+6,p[1]-5)}
    }
   }else if(settings.mode==='eclipse'){
-   const r=base*.155,xx=x,yy=y;
+   const r=base*.064,xx=x,yy=y;
    glow(xx,yy,r*3.4,'254,135,72',.27);
    sun(xx,yy,r,t,1.1);
    const offset=(.08+Math.sin(t*.027)*.075)*r;
    ctx.fillStyle='#050811';ctx.beginPath();ctx.arc(xx+offset,yy+r*.025,r*.99,0,tau);ctx.fill();
-   if(settings.lines){orbit(xx,yy,r*1.85,r*.60,-.58,'205,166,125',.21);const p=position(xx,yy,r*1.85,r*.60,-.58,t*.03+2.4);sphere('rock',p[0],p[1],base*.023,.10)}
+   if(settings.lines){orbit(xx,yy,r*1.85,r*.60,-.58,'205,166,125',.21);const p=position(xx,yy,r*1.85,r*.60,-.58,t*.03+2.4);sphere('rock',p[0],p[1],base*.008,.10)}
   }else if(settings.mode==='moons'){
-   sphere('gas',x+base*.13,y+base*.16,base*.29,.24);
-   sphere('ice',x-base*.29,y-base*.23,base*.075,.54);
-   sphere('rock',x-base*.05,y-base*.27,base*.034,.11);
+   sphere('gas',x+base*.13,y+base*.16,base*.092,.18);
+   sphere('ice',x-base*.29,y-base*.23,base*.028,.28);
+   sphere('rock',x-base*.05,y-base*.27,base*.012,.08);
    const p=position(x+base*.13,y+base*.16,base*.40,base*.18,-.43,t*.027+3.5);
    if(settings.lines)orbit(x+base*.13,y+base*.16,base*.40,base*.18,-.43,'139,177,229',.15);
-   sphere('ocean',p[0],p[1],base*.038,.3);
+   sphere('ocean',p[0],p[1],base*.015,.20);
   }
   return layer;
  }
