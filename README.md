@@ -1,6 +1,6 @@
 # Yubin Park — Product Design
 
-Current version: **2.4.0 · 홈 케이스 시트** (2026-12-10). Previous: 2.3.1 · 태블릿 폭 첫 화면 수정.
+Current version: **2.4.1 · 네비게이션 글래스 제거** (2026-12-11). Previous: 2.4.0 · 홈 케이스 시트.
 
 Hidden door: on the About page in Korean, drag the footer name onto the logo to open `versions.html` (desktop only). The page lists the major versions first, with every version under a fold. History in [CHANGELOG.md](CHANGELOG.md).
 
