@@ -266,18 +266,18 @@ const celestialOptions=[
  ['eclipse','D · Eclipse','항성 앞을 지나는 어두운 행성과 코로나'],
  ['moons','E · Distant Worlds','서로 다른 거리에 놓인 행성과 위성 · 궤도선 없는 공간감'],
  ['atlas','F · Celestial Atlas','비스듬한 궤도면과 미세한 항성 지도'],
- ['living','G · You Are Here','태양계 전체 → 호버로 태양·지구·달 → 클릭 또는 5초 후 런던']
+ ['living','G · You Are Here','공전하는 태양계와 좌표계 → 클릭으로 실제 태양·지구·달 → 런던']
 ];
 const readNum=(k,def,min,max)=>motionParams.has(k)&&Number.isFinite(Number(motionParams.get(k)))?Math.min(max,Math.max(min,Number(motionParams.get(k)))):def;
 const celestial={mode:celestialOptions.some(x=>x[0]===motionParams.get('celestial'))?motionParams.get('celestial'):'off',opacity:readNum('planetOpacity',90,0,100)/100,scale:readNum('planetScale',48,10,300)/100,x:readNum('planetX',83,0,120)/100,y:readNum('planetY',27,-20,120)/100,speed:readNum('orbitSpeed',100,0,300)/100,lines:motionParams.get('orbitLines')!=='0',stars:motionParams.get('showStars')!=='0'};
 let orbitClock=0;
 let livingHover=false,livingOpen=false,liveGlobe=null,liveHit=null,liveNav=null;
 let livingStage=celestial.mode==='living'?(motionParams.get('stage')==='earth'?2:motionParams.get('stage')==='orbit'?1:0):0;
-let livingView=livingStage,livingFrame=0,livingTimer=0,livingAutoDue=0,livingHoverArmed=true;
+let livingView=livingStage,livingFrame=0,livingTimer=0,livingAutoDue=0,livingHoverArmed=true,livingOrbitFreeze=null;
 function clearLivingTimer(){clearTimeout(livingTimer);livingTimer=0;livingAutoDue=0}
 function queueEarth(){clearLivingTimer();if(livingStage!==1)return;livingAutoDue=Date.now()+5000;livingTimer=setTimeout(()=>{if(livingStage===1&&celestial.mode==='living')setLivingStage(2)},5000)}
 function setLivingStage(n){
- const previous=livingStage;clearLivingTimer();livingStage=Math.max(0,Math.min(2,n));livingOpen=livingStage>0;livingHover=false;if(livingStage===0&&previous>0)livingHoverArmed=false;if(livingStage===1&&previous!==2)queueEarth();
+ const previous=livingStage;clearLivingTimer();livingStage=Math.max(0,Math.min(2,n));livingOpen=livingStage>0;livingHover=false;if(livingStage===0&&previous>0){livingHoverArmed=false;livingOrbitFreeze=null}if(livingStage===1&&previous!==2)queueEarth();
  document.documentElement.classList.toggle('living-explore',livingOpen);
  if(liveNav){liveNav.hidden=!livingOpen;liveNav.querySelector('[data-live-stage]').textContent=livingStage===1?'02 / ORBITAL VIEW':'03 / EARTH';liveNav.querySelector('button').textContent=livingStage===1?'← Deep space':'← Orbital view'}
  if(liveHit){liveHit.setAttribute('aria-label',livingStage===1?'Approach Earth':'Enter the solar system');liveHit.querySelector('span').textContent=livingStage===1?'APPROACH EARTH ↗':'EXPLORE ↗'}
@@ -286,7 +286,7 @@ function setLivingStage(n){
 
 const advancedModes=['spatial','travel','clusters','starlight','atmosphere'];
 let motionIntensity=motionParams.has('intensity')&&Number.isFinite(Number(motionParams.get('intensity')))?Math.max(0,Math.min(1,Number(motionParams.get('intensity'))/100)):1;
-let starMotion=motionOptions.some(x=>x[0]===motionParams.get('motion'))?motionParams.get('motion'):celestial.mode==='living'?'drift':'original';
+let starMotion=motionOptions.some(x=>x[0]===motionParams.get('motion'))?motionParams.get('motion'):'original';
 let starSpeed=motionPreview&&motionParams.has('starSpeed')&&Number.isFinite(Number(motionParams.get('starSpeed')))?Math.max(0,Math.min(3,Number(motionParams.get('starSpeed')))):1;
 let starClock=0;
 function starOffset(s,z,t){
@@ -323,7 +323,7 @@ function mountLivingExplore(){
  const st=document.createElement('style');st.textContent='#living-hit{position:fixed;z-index:98;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;color:#b7cbe3;min-width:48px;min-height:48px;cursor:pointer;pointer-events:auto;padding:0}#living-hit span{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:10px/1.4 system-ui;letter-spacing:.12em;opacity:0;transition:opacity .25s}#living-hit:hover span,#living-hit:focus-visible span{opacity:1}#living-hit:focus-visible{outline:1px solid #a5c1e3;outline-offset:3px}#living-hit[hidden],#living-nav[hidden]{display:none!important}#living-nav{position:fixed;z-index:2147483010;inset:0;pointer-events:none;color:#cbd9eb;font:11px/1.5 system-ui}#living-nav .living-nav-top{position:absolute;top:30px;left:clamp(18px,5vw,80px);right:clamp(18px,5vw,80px);display:flex;align-items:center;gap:18px}#living-nav button{pointer-events:auto;border:0;border-bottom:1px solid #a5b6cc66;border-radius:0;background:transparent;color:#dce8f7;padding:7px 0;font:12px system-ui;cursor:pointer}#living-nav [data-live-stage]{letter-spacing:.18em;color:#8ba1bf}#living-nav .living-exit{margin-left:auto}#living-nav .living-nav-foot{position:absolute;left:clamp(18px,5vw,80px);right:clamp(18px,5vw,80px);bottom:24px;color:#8294af;letter-spacing:.08em;font-size:9px;display:flex;justify-content:space-between;gap:12px}#living-nav a{pointer-events:auto;color:#9aacc5;text-decoration:underline}html.living-explore :is(main,header.editorial-header,footer,.hdr-veil,#motion-lab,#motion-restore){opacity:0!important;pointer-events:none!important;visibility:hidden!important}html.living-explore{overflow:hidden}html.living-explore body{overflow:hidden}html.cur-on #living-nav :is(button,a),html.cur-on #living-hit{cursor:pointer!important}html.living-explore #space-layer{display:block!important}';document.head.append(st);
  const hit=document.createElement('button');hit.id='living-hit';hit.type='button';hit.hidden=true;hit.setAttribute('aria-label','Enter the solar system');hit.innerHTML='<span>EXPLORE ↗</span>';document.body.append(hit);liveHit=hit;
  const nav=document.createElement('div');nav.id='living-nav';nav.hidden=true;nav.innerHTML='<div class="living-nav-top"><button type="button" class="living-back">← Deep space</button><span data-live-stage>02 / ORBITAL VIEW</span><button type="button" class="living-exit">Return to portfolio ×</button></div><div class="living-nav-foot"><span>YOU ARE HERE / LIVE EPHEMERIDES · NOT TO SCALE</span><a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine · MIT</a></div>';document.body.append(nav);liveNav=nav;
- hit.onpointerenter=e=>{livingHover=true;if(e.pointerType!=='touch'&&livingStage===0&&livingHoverArmed&&celestial.mode==='living')setLivingStage(1)};hit.onpointerleave=()=>{livingHover=false;livingHoverArmed=true};hit.onfocus=()=>livingHover=true;hit.onblur=()=>livingHover=false;
+ hit.onpointerenter=()=>{livingHover=true};hit.onpointerleave=()=>{livingHover=false;livingHoverArmed=true};hit.onfocus=()=>livingHover=true;hit.onblur=()=>livingHover=false;
  hit.onclick=()=>{if(celestial.mode==='living'&&livingStage<2){setLivingStage(livingStage+1);if(livingStage===2)nav.querySelector('button').focus({preventScroll:true})}};
  nav.querySelector('.living-back').onclick=()=>{setLivingStage(livingStage-1);if(!livingStage)hit.focus({preventScroll:true})};
  nav.querySelector('.living-exit').onclick=()=>{setLivingStage(0);hit.focus({preventScroll:true})};
@@ -355,7 +355,7 @@ function mountMotionPreview(){
  extras.textContent+='#motion-lab{left:16px;right:auto;bottom:16px;width:min(340px,calc(100vw - 32px));max-height:min(76dvh,700px);z-index:2147483005}#motion-drag{display:flex;align-items:center;gap:6px;margin-bottom:9px;touch-action:none;cursor:grab;font:11px system-ui;color:#aebbd0}#motion-drag span{flex:1}#motion-lab #motion-drag button{font-size:10px;padding:5px 7px}#motion-combined{padding:7px 9px;border:1px solid #ffffff20;border-radius:8px;margin:10px 0}#motion-combined label{margin:5px 0}#motion-combined p{font-size:10px;margin:4px 0}#motion-lab.is-compact{max-height:150px;overflow:hidden}#motion-lab.is-compact>*:not(#motion-drag):not(#motion-combined){display:none}#motion-restore{left:16px;right:auto}html.cur-on :is(#motion-lab,#motion-restore,#living-dialog),html.cur-on :is(#motion-lab,#motion-restore,#living-dialog) *{cursor:auto!important}html.cur-on :is(#motion-lab,#motion-restore,#living-dialog) :is(button,summary,input[type=range],input[type=checkbox],a),html.cur-on #motion-restore{cursor:pointer!important}html.cur-on #motion-drag,html.cur-on #motion-drag span{cursor:grab!important}html.cur-on #living-hit{cursor:pointer!important}html.motion-ui-pointer .cur>*{opacity:0!important}';
  const credit=document.createElement('p');credit.style.fontSize='10px';credit.innerHTML='표면 지도: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener" style="color:#bfd2f2;text-decoration:underline">Solar System Scope</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:#bfd2f2">CC BY 4.0</a> · 구형 투영·조명 가공. <span id="celestial-asset-status"></span>';skyFields.append(credit);
  const celestialBtns=skyFields.querySelector('.celestial-options'),celestialControls=skyFields.querySelector('#celestial-controls');
- for(const [id,name] of celestialOptions){const b=document.createElement('button');b.type='button';b.dataset.celestial=id;b.textContent=name;b.onclick=()=>{celestial.mode=id;if(id!=='off')lastSky=id;orbitClock=0;if(id==='living'){starMotion='drift';celestial.stars=true;livingHoverArmed=true;loadAstronomy()}sync()};celestialBtns.append(b)}
+ for(const [id,name] of celestialOptions){const b=document.createElement('button');b.type='button';b.dataset.celestial=id;b.textContent=name;b.onclick=()=>{celestial.mode=id;if(id!=='off')lastSky=id;orbitClock=0;if(id==='living'){celestial.lines=true;livingHoverArmed=true;loadAstronomy()}sync()};celestialBtns.append(b)}
  const specs=[['opacity','천체 불투명도',0,100,1],['scale','천체 크기',10,300,2],['x','가로 위치',0,120,1],['y','세로 위치',-20,120,1],['speed','공전 속도',0,300,5]];
  for(const [key,name,min,max,step] of specs){const label=document.createElement('label');label.innerHTML='<span>'+name+'</span><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" aria-label="'+name+'"><output></output>';const input=label.querySelector('input');input.dataset.celestialControl=key;input.oninput=()=>{celestial[key]=Number(input.value)/100;sync()};celestialControls.append(label)}
  for(const [key,name] of [['lines','궤도선 표시']]){const label=document.createElement('label');label.className='celestial-check';label.innerHTML='<span>'+name+'</span><input type="checkbox" aria-label="'+name+'">';const input=label.querySelector('input');input.dataset.celestialControl=key;input.onchange=()=>{celestial[key]=input.checked;sync()};celestialControls.append(label)}
@@ -609,20 +609,39 @@ function createCelestialLayer(doc){
    const p=ease(clamp(livingView)),q=ease(clamp(livingView-1)),a=astronomyState(),small=Math.min(w,h),portrait=w<h*.85;
    const outerR=Math.min(base*.40,w*.13,h*.19),dx0=clamp(x,outerR*1.12,w-outerR*1.12),dy0=clamp(y,outerR*.65+22,h-outerR*.65-22);
    const ox=mix(dx0,w*.50,p),oy=mix(dy0,h*.48,p),orbitR=mix(outerR*.35,small*.34,p),orbitY=orbitR*.55,angle=-.25,sunR=mix(Math.max(3,outerR*.055),small*.070,p);
-   const ep=a?position(ox,oy,orbitR,orbitY,angle,-a.earth*rad):[ox+orbitR,oy],moonR=mix(outerR*.062,small*.105,p),mp=a?position(ep[0],ep[1],moonR,moonR*.65,angle,-a.moon*rad):[ep[0]+moonR,ep[1]];
+   if(!livingStage)livingOrbitFreeze=null;else if(livingOrbitFreeze===null)livingOrbitFreeze=t;
+   const demoTime=livingOrbitFreeze??t,earthAngle=a?-a.earth*rad+(1-p)*demoTime*.055:0,moonAngle=a?-a.moon*rad+(1-p)*demoTime*.19:0;
+   const ep=a?position(ox,oy,orbitR,orbitY,angle,earthAngle):[ox+orbitR,oy],moonR=mix(outerR*.062,small*.105,p),mp=a?position(ep[0],ep[1],moonR,moonR*.65,angle,moonAngle):[ep[0]+moonR,ep[1]];
    const eRadius=mix(Math.max(2,outerR*.021),small*.040,p),gx=portrait?w*.50:w*.34,gy=portrait?h*.37:h*.50,gr=Math.min(w*(portrait?.32:.23),h*.31);
    const ex=mix(ep[0],gx,q),ey=mix(ep[1],gy,q),er=mix(eRadius,gr,q);
    if(liveHit){liveHit.hidden=livingStage===2||(!livingStage&&!document.documentElement.classList.contains('dark'));liveHit.style.left=(livingStage?ex:ox)+'px';liveHit.style.top=(livingStage?ey:oy)+'px';liveHit.style.width=Math.max(livingStage?52:74,livingStage?er*2+36:outerR*2.2)+'px';liveHit.style.height=Math.max(livingStage?52:74,livingStage?er*2+36:outerR*1.5)+'px'}
    ctx.save();ctx.globalAlpha=1-q;
    if(q<.998){
-    if(a&&p<.999){ctx.save();ctx.globalAlpha=(1-p)*(1-q);const planets=[['Mercury','mercury',.15,.012],['Venus','venus',.25,.019],['Mars','mars',.45,.014],['Jupiter','gas',.59,.040],['Saturn','saturn',.72,.034],['Uranus','uranus',.86,.024],['Neptune','ice',1,.023]];for(const [name,kind,dist,sz] of planets){const rx=outerR*dist*(1+p*.5),ry=rx*.55,point=position(ox,oy,rx,ry,angle,-a.planets[name]*rad),r=Math.max(1.25,outerR*sz);if(name==='Saturn'){rings(point[0],point[1],r,-.38,false);sphere(kind,point[0],point[1],r,.12);rings(point[0],point[1],r,-.38,true)}else sphere(kind,point[0],point[1],r,.10)}ctx.restore()}
+    if(a&&p<.999){
+     ctx.save();ctx.globalAlpha=(1-p)*(1-q);
+     const planets=[['Mercury','mercury',.15,.012,.228],['Venus','venus',.25,.019,.089],['Mars','mars',.45,.014,.029],['Jupiter','gas',.59,.040,.0046],['Saturn','saturn',.72,.034,.0019],['Uranus','uranus',.86,.024,.00065],['Neptune','ice',1,.023,.00033]];
+     if(settings.lines){
+      const bright=livingHover?1.5:1;
+      for(let i=0;i<3;i++)orbit(ox,oy,outerR*(1.02+i*.025),outerR*(.24+i*.12),angle+i*.59,'133,166,210',.16*bright,true);
+      ctx.save();ctx.translate(ox,oy);ctx.rotate(angle);
+      ctx.lineWidth=.55;ctx.strokeStyle='rgba(132,164,211,'+(.29*bright)+')';ctx.beginPath();ctx.moveTo(-outerR*1.13,0);ctx.lineTo(outerR*1.13,0);ctx.moveTo(0,-outerR*.78);ctx.lineTo(0,outerR*.78);ctx.stroke();
+      for(let i=-5;i<=5;i++){if(i===0)continue;const x=i*outerR/5;ctx.beginPath();ctx.moveTo(x,-2);ctx.lineTo(x,2);ctx.stroke()}
+      ctx.restore();
+      for(let i=0;i<planets.length;i++){const rx=outerR*planets[i][2]*(1+p*.5);orbit(ox,oy,rx,rx*.55,angle,'149,185,235',.22*bright,i%2===0)}
+      orbit(ox,oy,outerR*.35,outerR*.35*.55,angle,'149,185,235',.28*bright);
+      ctx.font='8px monospace';ctx.fillStyle='rgba(173,199,233,.52)';ctx.fillText('X',ox+outerR*1.15,oy-outerR*.26);ctx.fillText('Y',ox-outerR*.19,oy-outerR*.80);
+     }
+     for(let i=0;i<planets.length;i++){const [name,kind,dist,sz,rate]=planets[i],rx=outerR*dist*(1+p*.5),ry=rx*.55,point=position(ox,oy,rx,ry,angle,-a.planets[name]*rad+demoTime*rate),r=Math.max(1.25,outerR*sz);if(name==='Saturn'){rings(point[0],point[1],r,-.38,false);sphere(kind,point[0],point[1],r,.12);rings(point[0],point[1],r,-.38,true)}else sphere(kind,point[0],point[1],r,.10);if(settings.lines){ctx.font='7px monospace';ctx.fillStyle='rgba(177,202,237,.48)';ctx.fillText(String(i<2?i+1:i+2).padStart(2,'0'),point[0]+r+3,point[1]-3)}}
+     if(livingHover){ctx.font='9px monospace';ctx.fillStyle='#b3c9e7';ctx.textAlign='center';ctx.fillText('SOL SYSTEM / CLICK TO EXPLORE',ox,oy+outerR*.81+15);ctx.textAlign='left'}
+     ctx.restore();
+    }
 
     sun(ox,oy,sunR,t,.65);
     if(a){
-     if(settings.lines&&(livingHover||livingStage>0||p>.01)){orbit(ox,oy,orbitR,orbitY,angle,'150,180,222',.42);orbit(ep[0],ep[1],moonR,moonR*.65,angle,'150,180,222',.35)}
+     if(settings.lines&&p>.01){ctx.save();ctx.globalAlpha=(1-q)*p;orbit(ox,oy,orbitR,orbitY,angle,'150,180,222',.48);orbit(ep[0],ep[1],moonR,moonR*.65,angle,'150,180,222',.42);orbit(ox,oy,orbitR,orbitR*.33,angle+.68,'113,161,224',.15,true);ctx.strokeStyle='rgba(128,169,219,.23)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(ox-orbitR*1.12,oy);ctx.lineTo(ox+orbitR*1.12,oy);ctx.moveTo(ox,oy-orbitR*.72);ctx.lineTo(ox,oy+orbitR*.72);ctx.stroke();ctx.restore()}
      sphere('rock',mp[0],mp[1],mix(Math.max(.8,outerR*.007),small*.012,p),.06);
-     if(livingHover||p>.01){ctx.font='10px system-ui';ctx.fillStyle='rgba(185,205,230,.9)';ctx.fillText('SUN',ox+sunR+7,oy);ctx.fillText('EARTH',ep[0]+eRadius+7,ep[1]-8);ctx.fillText('MOON',mp[0]+7,mp[1]+12)}
-     if(p>.80){ctx.font='10px monospace';ctx.fillStyle='#8197b3';if(livingStage===1){const sec=livingAutoDue?Math.max(0,Math.ceil((livingAutoDue-Date.now())/1000)):null;ctx.textAlign='center';ctx.fillStyle='#c7d9ec';ctx.fillText(sec===null?'SELECT EARTH TO CONTINUE':'SELECT EARTH · AUTO APPROACH IN '+sec+'s',w*.5,h*.86);ctx.textAlign='left';ctx.fillStyle='#8197b3'}ctx.fillText('HELIOCENTRIC LONGITUDE '+a.earth.toFixed(2)+'°',Math.max(18,ox-orbitR),Math.min(h-60,oy+orbitR*.85));ctx.fillText('MOON PHASE '+a.phase.toFixed(2)+'°',Math.max(18,ox-orbitR),Math.min(h-44,oy+orbitR*.85+15));ctx.fillText(a.season.toUpperCase()+' · '+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(a.date)+' LONDON',Math.max(18,ox-orbitR),Math.min(h-28,oy+orbitR*.85+30))}
+     if(p>.01){ctx.font='10px system-ui';ctx.fillStyle='rgba(185,205,230,.9)';ctx.fillText('SUN',ox+sunR+7,oy);ctx.fillText('EARTH',ep[0]+eRadius+7,ep[1]-8);ctx.fillText('MOON',mp[0]+7,mp[1]+12)}
+     if(p>.80){ctx.font='10px monospace';ctx.fillStyle='#8197b3';if(livingStage===1){const sec=livingAutoDue?Math.max(0,Math.ceil((livingAutoDue-Date.now())/1000)):null;ctx.textAlign='center';ctx.fillStyle='#c7d9ec';ctx.fillText(sec===null?'SELECT EARTH TO CONTINUE':'SELECT EARTH · AUTO APPROACH IN '+sec+'s',w*.5,h*.86);ctx.textAlign='left';ctx.fillStyle='#8197b3'}ctx.fillText('LIVE EARTH LONGITUDE '+a.earth.toFixed(2)+'°',Math.max(18,ox-orbitR),Math.min(h-60,oy+orbitR*.85));ctx.fillText('MOON PHASE '+a.phase.toFixed(2)+'°',Math.max(18,ox-orbitR),Math.min(h-44,oy+orbitR*.85+15));ctx.fillText(a.season.toUpperCase()+' · '+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(a.date)+' LONDON',Math.max(18,ox-orbitR),Math.min(h-28,oy+orbitR*.85+30))}
     }else{ctx.font='10px system-ui';ctx.fillStyle='#adc1da';ctx.fillText(astroError?'Ephemerides unavailable':'Calculating…',ox+sunR+7,oy)}
    }
    ctx.restore();
