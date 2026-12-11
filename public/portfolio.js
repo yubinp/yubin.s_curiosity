@@ -244,6 +244,49 @@ document.querySelectorAll('[data-site-version]').forEach(el=>{el.textContent='v'
 try{if(window.frameElement && /\/space-preview(?:\.html)?$/.test(parent.location.pathname))return;}catch{}
 const frame={contentDocument:document,contentWindow:window};
 const mode='color',light=100,speed=100,paused=false;
+const motionOptions=[
+ ['original','00 · Original','현재 배경 · 모든 별이 오른쪽으로 이동'],
+ ['drift','01 · Stellar drift','별마다 고유 방향 · 기존 속도 범위 유지'],
+ ['depth','02 · Deep space','별의 깊이에 따른 이동 속도 차이'],
+ ['curve','03 · Organic flow','방향이 천천히 바뀌는 부드러운 곡선'],
+ ['hybrid','04 · Quiet universe','먼 별은 거의 고정 · 가까운 별만 독립적으로 부유']
+];
+const motionParams=new URLSearchParams(location.search);
+const motionPreview=motionParams.has('motion');
+let starMotion=motionOptions.some(x=>x[0]===motionParams.get('motion'))?motionParams.get('motion'):'original';
+let starSpeed=motionPreview&&motionParams.has('starSpeed')&&Number.isFinite(Number(motionParams.get('starSpeed')))?Math.max(0,Math.min(3,Number(motionParams.get('starSpeed')))):1;
+let starClock=0;
+function starOffset(s,z,t){
+ const a=s.p,v=(1+z)*5;
+ if(starMotion==='original')return [v*t,0];
+ if(starMotion==='drift')return [Math.cos(a)*v*t,Math.sin(a)*v*t];
+ if(starMotion==='depth'){const k=.45+Math.pow(s.z,3)*17;return [Math.cos(a)*k*t,Math.sin(a)*k*t]}
+ const omega=(s.x>.5?1:-1)*(.035+s.y*.04);
+ const k=starMotion==='hybrid'?(s.z<.65?.12+s.z*.45:1+Math.pow((s.z-.65)/.35,2)*12):v;
+ return [k*(Math.sin(a+omega*t)-Math.sin(a))/omega,k*(Math.cos(a)-Math.cos(a+omega*t))/omega];
+}
+function mountMotionPreview(){
+ if(!motionPreview)return;
+ const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,nofollow';document.head.append(robots);
+ const panel=document.createElement('aside');panel.id='motion-lab';panel.setAttribute('aria-label','Star motion comparison');
+ const style=document.createElement('style');
+ style.textContent='#motion-lab{position:fixed;right:20px;bottom:20px;z-index:2147483005;width:min(330px,calc(100vw - 40px));max-height:calc(100dvh - 40px);overflow:auto;background:rgba(12,17,26,.94);backdrop-filter:blur(20px);border:1px solid #ffffff24;border-radius:16px;padding:16px;color:#e8edf5;font:13px/1.5 system-ui,sans-serif;box-shadow:0 12px 40px #0007;box-sizing:border-box}#motion-lab *{box-sizing:border-box;letter-spacing:normal}#motion-lab h2{font:600 18px/1.3 system-ui;margin:4px 0 6px;color:inherit}#motion-lab small{font:10px/1.5 monospace;letter-spacing:1.5px;color:#99a8bd}#motion-lab p{margin:8px 0;color:#aebbd0;font:12px/1.5 system-ui}#motion-lab .motion-options{display:grid;gap:5px;margin:12px 0}#motion-lab button,#motion-restore{font:12px/1.4 system-ui;color:#e8edf5;background:#ffffff08;border:1px solid #ffffff25;border-radius:7px;padding:8px 10px;cursor:pointer;text-align:left}#motion-lab button[aria-pressed=true]{background:#dbe7fa;color:#101828;border-color:#dbe7fa}#motion-lab label{display:flex;align-items:center;gap:9px;margin:12px 0}#motion-lab input{width:100%;min-width:0;accent-color:#b9cdf4}#motion-lab output{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}#motion-lab .motion-actions{display:flex;gap:6px;flex-wrap:wrap}#motion-restore{position:fixed;right:20px;bottom:20px;z-index:2147483005;background:#101827ee}#motion-lab button:focus-visible,#motion-restore:focus-visible{outline:2px solid #bdd7ff;outline-offset:2px}#motion-lab[hidden],#motion-restore[hidden]{display:none!important}';
+ document.head.append(style);
+ panel.innerHTML='<small>BACKGROUND / MOTION STUDY</small><h2>별의 움직임 비교</h2><p>실제 포트폴리오 · 다크 모드에서 비교</p><div class="motion-options"></div><p id="motion-description"></p><label>속도 <input id="motion-speed" type="range" min="0" max="3" step=".1" aria-label="별의 이동 속도"><output id="motion-value"></output></label><div class="motion-actions"><button id="motion-reset">초기 위치</button><button id="motion-hide">화면만 보기</button><button id="motion-copy">링크 복사</button></div><p id="motion-status" aria-live="polite">기존 빛과 레이아웃은 그대로 유지.</p>';
+ const restore=document.createElement('button');restore.id='motion-restore';restore.textContent='모션 비교 열기';restore.hidden=true;
+ document.body.append(panel,restore);
+ const opts=panel.querySelector('.motion-options'),slider=panel.querySelector('#motion-speed');
+ function sync(){for(const b of opts.children)b.setAttribute('aria-pressed',String(b.dataset.motion===starMotion));panel.querySelector('#motion-description').textContent=motionOptions.find(x=>x[0]===starMotion)[2];slider.value=starSpeed;panel.querySelector('#motion-value').textContent=starSpeed.toFixed(1)+'×';const u=new URL(location.href);u.searchParams.set('motion',starMotion);u.searchParams.set('starSpeed',starSpeed);history.replaceState(null,'',u);}
+ for(const [id,label] of motionOptions){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.motion=id;b.onclick=()=>{starMotion=id;starClock=0;sync()};opts.append(b)}
+ slider.oninput=()=>{starSpeed=Number(slider.value);sync()};
+ panel.querySelector('#motion-reset').onclick=()=>{starClock=0};
+ panel.querySelector('#motion-hide').onclick=()=>{panel.hidden=true;restore.hidden=false};
+ restore.onclick=()=>{panel.hidden=false;restore.hidden=true};
+ panel.querySelector('#motion-copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);panel.querySelector('#motion-status').textContent='링크 복사 완료'}catch{panel.querySelector('#motion-status').textContent='주소창의 링크를 복사해줘.'}};
+ addEventListener('keydown',e=>{if(e.key==='Escape'){panel.hidden=false;restore.hidden=true}});
+ sync();
+}
+
 const extra={saturation:32,size:54,amplitude:100,stars:100,hue:0,tone:74,planetLight:81,planetX:127,planetY:72};
 let dispose=()=>{};
 function adjustColor(hex,hue,saturation,tone){const rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255),max=Math.max(...rgb),min=Math.min(...rgb),delta=max-min;let h=0,l=(max+min)/2,s=delta===0?0:delta/(1-Math.abs(2*l-1));if(delta){const [r,g,b]=rgb;h=(max===r?((g-b)/delta)%6:max===g?(b-r)/delta+2:(r-g)/delta+4)*60}h=((h+hue)%360+360)%360;s=Math.min(1,s*saturation/100);l=Math.min(1,l*tone/100);const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2,sector=Math.floor(h/60),parts=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][sector];return 'rgb('+parts.map(v=>Math.round((v+m)*255)).join(',')+')'}
@@ -252,11 +295,11 @@ const resize=()=>{w=wnd.innerWidth;h=wnd.innerHeight;const ratio=Math.min(wnd.de
 function glow(x,y,r,col){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
 const measure=()=>{safeBoxes=[...d.querySelectorAll('h1,h2,h3,.hero-questions,.v15-hero-intro,.v15-hero-method,.project-copy,.q-belt')].map(e=>e.getBoundingClientRect()).filter(b=>b.bottom>0&&b.top<h)};wnd.addEventListener('scroll',measure,{passive:true});
 const palette=getComputedStyle(d.documentElement),colors=['--g1','--g2','--g3','--g4'].map((key,i)=>palette.getPropertyValue(key).trim()||['#36d1b0','#4f7dff','#c38bff','#ffb08a'][i]);
-function render(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;const moving=!paused&&!reduce.matches&&!d.hidden;if(moving){t+=dt*speed/100;px+=(tx-px)*.025;py+=(ty-py)*.025}ctx.globalAlpha=1;ctx.fillStyle='#03050b';ctx.fillRect(0,0,w,h);ctx.globalAlpha=light/100;if(['color','edge','shadow'].includes(mode)){const scale=extra.size/100,amp=extra.amplitude/100,base=Math.max(w,h),lights=[[colors[0],.10,.16,.45,0],[colors[1],.92,.26,.43,2],[colors[2],.72,.94,.46,4],[colors[3],.16,.86,.36,6]];ctx.save();for(const [col,x,y,r,phase] of lights){glow(w*x+Math.sin(t*.23+phase)*base*.14*amp,h*y+Math.cos(t*.19+phase)*base*.12*amp,base*r*scale,adjustColor(col,extra.hue,extra.saturation,extra.tone))}ctx.restore();}
+function render(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;const moving=!paused&&!reduce.matches&&!d.hidden;if(moving){t+=dt*speed/100;starClock+=dt*speed/100*starSpeed;px+=(tx-px)*.025;py+=(ty-py)*.025}ctx.globalAlpha=1;ctx.fillStyle='#03050b';ctx.fillRect(0,0,w,h);ctx.globalAlpha=light/100;if(['color','edge','shadow'].includes(mode)){const scale=extra.size/100,amp=extra.amplitude/100,base=Math.max(w,h),lights=[[colors[0],.10,.16,.45,0],[colors[1],.92,.26,.43,2],[colors[2],.72,.94,.46,4],[colors[3],.16,.86,.36,6]];ctx.save();for(const [col,x,y,r,phase] of lights){glow(w*x+Math.sin(t*.23+phase)*base*.14*amp,h*y+Math.cos(t*.19+phase)*base*.12*amp,base*r*scale,adjustColor(col,extra.hue,extra.saturation,extra.tone))}ctx.restore();}
 if(mode==='nebula'){glow(w*.72+Math.sin(t*.06)*w*.025,h*.32,w*.52,'#15274a');glow(w*.26,h*.78,w*.43,'#201330');glow(w*.63,h*.58,w*.26,'#0b2630')}else if(mode==='deep')glow(w*.77,h*.25,w*.52,'#0a1729');else if(mode==='orbit'){ctx.globalAlpha=light/100;const r=Math.max(w,h)*.63,x=w*extra.planetX/100,y=h*extra.planetY/100;ctx.save();ctx.translate(px*4,py*4);const g=ctx.createRadialGradient(x-r*.6,y-r*.7,0,x,y,r);g.addColorStop(0,'#0d1b2f');g.addColorStop(.65,'#060b14');g.addColorStop(1,'#020308');ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fillStyle=g;ctx.fill();ctx.globalAlpha=light/100*extra.planetLight/100;ctx.shadowColor='#7aafff';ctx.shadowBlur=13;ctx.strokeStyle='#315279';ctx.lineWidth=1.3;ctx.stroke();ctx.restore()}
 if(mode==='edge'||mode==='shadow'){const layer=planet;const lc=layer.getContext('2d');lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,layer.width,layer.height);lc.globalCompositeOperation='source-over';lc.filter='none';lc.shadowBlur=0;lc.setTransform(c.width/w,0,0,c.height/h,0,0);const r=Math.max(w,h)*.72,x=w*.86+r,y=h*.63;lc.beginPath();lc.arc(x,y,r,0,6.283);const g=lc.createRadialGradient(x-r*.7,y-r*.55,0,x,y,r);g.addColorStop(0,'#132337');g.addColorStop(.7,'#040810');g.addColorStop(1,'#010207');lc.fillStyle=g;lc.fill();if(mode==='edge'){lc.strokeStyle='#537aa0';lc.lineWidth=.7;lc.shadowColor='#8fbaff';lc.shadowBlur=12;lc.stroke()}else{lc.shadowBlur=60;lc.shadowColor='#5480ad';lc.strokeStyle='#172b40';lc.lineWidth=18;lc.stroke()}lc.globalCompositeOperation='destination-in';const mask=lc.createLinearGradient(w*.82,0,w,0);mask.addColorStop(0,'transparent');mask.addColorStop(.7,'#000');mask.addColorStop(1,'#000');lc.fillStyle=mask;lc.fillRect(0,0,w,h);/* Fade around visible text, including after scrolling. */lc.globalCompositeOperation='destination-out';lc.filter='blur(24px)';lc.fillStyle='#000';for(const box of safeBoxes){lc.fillRect(box.left-35,box.top-25,box.width+70,box.height+50)}ctx.globalAlpha=light/100;ctx.drawImage(layer,0,0,w,h)}
-for(const s of stars){const z=.15+s.z*s.z,x=((s.x*w+t*(1+z)*5+px*z*16)%w+w)%w,y=((s.y*h+py*z*12-wnd.scrollY*.012*z)%h+h)%h;ctx.globalAlpha=(['color','edge','shadow'].includes(mode)?extra.stars/100:1)*light/100*(.18+z*.55)*(moving?.84+Math.sin(t*.65+s.p)*.16:1);ctx.fillStyle='#c1d0e8';ctx.beginPath();ctx.arc(x,y,.25+s.z*.85,0,6.283);ctx.fill()}ctx.globalAlpha=1;raf=wnd.requestAnimationFrame(render)}resize();measure();const onResize=()=>{resize();measure()};wnd.addEventListener('resize',onResize);wnd.addEventListener('pointermove',pointer,{passive:true});raf=wnd.requestAnimationFrame(render);dispose=()=>{wnd.cancelAnimationFrame(raf);wnd.removeEventListener('scroll',measure);wnd.removeEventListener('resize',onResize);wnd.removeEventListener('pointermove',pointer);c.remove();style.remove()}}
-build();addEventListener('pagehide',()=>dispose());
+for(const s of stars){const z=.15+s.z*s.z,offset=starOffset(s,z,starClock),x=((s.x*w+offset[0]+px*z*16)%w+w)%w,y=((s.y*h+offset[1]+py*z*12-wnd.scrollY*.012*z)%h+h)%h;ctx.globalAlpha=(['color','edge','shadow'].includes(mode)?extra.stars/100:1)*light/100*(.18+z*.55)*(moving?.84+Math.sin(t*.65+s.p)*.16:1);ctx.fillStyle='#c1d0e8';ctx.beginPath();ctx.arc(x,y,.25+s.z*.85,0,6.283);ctx.fill()}ctx.globalAlpha=1;raf=wnd.requestAnimationFrame(render)}resize();measure();const onResize=()=>{resize();measure()};wnd.addEventListener('resize',onResize);wnd.addEventListener('pointermove',pointer,{passive:true});raf=wnd.requestAnimationFrame(render);dispose=()=>{wnd.cancelAnimationFrame(raf);wnd.removeEventListener('scroll',measure);wnd.removeEventListener('resize',onResize);wnd.removeEventListener('pointermove',pointer);c.remove();style.remove()}}
+build();mountMotionPreview();addEventListener('pagehide',()=>dispose());
 })();
 
 
