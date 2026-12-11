@@ -633,10 +633,10 @@ function createCelestialLayer(doc){
    if(Math.abs(livingView-livingStage)<.003)livingView=livingStage;
    const p=ease(clamp(livingView)),q=ease(clamp(livingView-1)),a=astronomyState(),small=Math.min(w,h),portrait=w<h*.85;
    const outerR=Math.min(base*.40,w*.13,h*.19),dx0=clamp(x,outerR*1.12,w-outerR*1.12),dy0=clamp(y,outerR*.65+22,h-outerR*.65-22);
-   const ox=mix(dx0,w*.50,p),oy=mix(dy0,h*.48,p),orbitR=mix(outerR*.35,small*.34,p),orbitY=orbitR*.55,angle=-.25,sunR=mix(Math.max(3,outerR*.055),small*.070,p);
+   const ox=mix(dx0,w*.50,p),oy=mix(dy0,h*.48,p),orbitR=mix(outerR*.35,small*.34,p),orbitY=orbitR*mix(.43,.55,p),angle=mix(-.27,-.25,p),moonTilt=mix(.52,.37,p),moonRatio=mix(.38,.65,p),sunR=mix(Math.max(3,outerR*.055),small*.070,p);
    if(!livingStage)livingOrbitFreeze=null;else if(livingOrbitFreeze===null)livingOrbitFreeze=t;
    const demoTime=livingOrbitFreeze??t,earthAngle=a?-a.earth*rad+(1-p)*demoTime*.055:0,moonAngle=a?-a.moon*rad+(1-p)*demoTime*.19:0;
-   const ep=a?position(ox,oy,orbitR,orbitY,angle,earthAngle):[ox+orbitR,oy],moonR=mix(outerR*.062,small*.105,p),mp=a?position(ep[0],ep[1],moonR,moonR*.65,angle,moonAngle):[ep[0]+moonR,ep[1]];
+   const ep=a?position(ox,oy,orbitR,orbitY,angle,earthAngle):[ox+orbitR,oy],moonR=mix(outerR*.062,small*.105,p),mp=a?position(ep[0],ep[1],moonR,moonR*moonRatio,moonTilt,moonAngle):[ep[0]+moonR,ep[1]];
    const eRadius=mix(Math.max(2,outerR*.021),small*.040,p),gx=portrait?w*.50:w*.34,gy=portrait?h*.37:h*.50,gr=Math.min(w*(portrait?.32:.23),h*.31);
    const ex=mix(ep[0],gx,q),ey=mix(ep[1],gy,q),er=mix(eRadius,gr,q);
    if(liveHit){liveHit.hidden=livingStage===2||(!livingStage&&!document.documentElement.classList.contains('dark'));liveHit.style.left=(livingStage?ex:ox)+'px';liveHit.style.top=(livingStage?ey:oy)+'px';liveHit.style.width=Math.max(livingStage?52:74,livingStage?er*2+36:outerR*2.2)+'px';liveHit.style.height=Math.max(livingStage?52:74,livingStage?er*2+36:outerR*1.5)+'px'}
@@ -644,22 +644,22 @@ function createCelestialLayer(doc){
    if(q<.998){
     if(a&&p<.999){
      ctx.save();ctx.globalAlpha=(1-p)*(1-q);
-     const planets=[['Mercury','mercury',.15,.012,.228],['Venus','venus',.25,.019,.089],['Mars','mars',.45,.014,.029],['Jupiter','gas',.59,.040,.0046],['Saturn','saturn',.72,.034,.0019],['Uranus','uranus',.86,.024,.00065],['Neptune','ice',1,.023,.00033]];
+     const planets=[['Mercury','mercury',.15,.012,.228,-.78,.52],['Venus','venus',.25,.019,.089,.47,.38],['Mars','mars',.45,.014,.029,-.53,.60],['Jupiter','gas',.59,.040,.0046,.23,.32],['Saturn','saturn',.72,.034,.0019,-.47,.50],['Uranus','uranus',.86,.024,.00065,.62,.43],['Neptune','ice',1,.023,.00033,-.14,.60]];
      if(settings.lines){
       const bright=livingHover?1.5:1;
       atlasAxes(ox,oy,outerR,bright);
-      for(let i=0;i<planets.length;i++){const [name,kind,dist,sz,rate]=planets[i],rx=outerR*dist*(1+p*.5);orbitalWake(ox,oy,rx,rx*.55,angle,-a.planets[name]*rad+demoTime*rate,1,.58*bright)}
+      for(let i=0;i<planets.length;i++){const [name,kind,dist,sz,rate,tilt,ratio]=planets[i],rx=outerR*dist*(1+p*.5);orbitalWake(ox,oy,rx,rx*ratio,tilt,-a.planets[name]*rad+demoTime*rate,1,.58*bright)}
       orbitalWake(ox,oy,orbitR,orbitY,angle,earthAngle,1,.68*bright);
-      orbitalWake(ep[0],ep[1],moonR,moonR*.65,angle,moonAngle,1,.52*bright);
+      orbitalWake(ep[0],ep[1],moonR,moonR*moonRatio,moonTilt,moonAngle,1,.52*bright);
      }
-     for(let i=0;i<planets.length;i++){const [name,kind,dist,sz,rate]=planets[i],rx=outerR*dist*(1+p*.5),ry=rx*.55,point=position(ox,oy,rx,ry,angle,-a.planets[name]*rad+demoTime*rate),r=Math.max(1.25,outerR*sz);if(name==='Saturn'){rings(point[0],point[1],r,-.38,false);sphere(kind,point[0],point[1],r,.12);rings(point[0],point[1],r,-.38,true)}else sphere(kind,point[0],point[1],r,.10);if(settings.lines){ctx.font='7px monospace';ctx.fillStyle='rgba(177,202,237,.48)';ctx.fillText(String(i<2?i+1:i+2).padStart(2,'0'),point[0]+r+3,point[1]-3)}}
+     for(let i=0;i<planets.length;i++){const [name,kind,dist,sz,rate,tilt,ratio]=planets[i],rx=outerR*dist*(1+p*.5),ry=rx*ratio,point=position(ox,oy,rx,ry,tilt,-a.planets[name]*rad+demoTime*rate),r=Math.max(1.25,outerR*sz);if(name==='Saturn'){rings(point[0],point[1],r,-.38,false);sphere(kind,point[0],point[1],r,.12);rings(point[0],point[1],r,-.38,true)}else sphere(kind,point[0],point[1],r,.10);if(settings.lines){ctx.font='7px monospace';ctx.fillStyle='rgba(177,202,237,.48)';ctx.fillText(String(i<2?i+1:i+2).padStart(2,'0'),point[0]+r+3,point[1]-3)}}
      if(livingHover){ctx.font='9px monospace';ctx.fillStyle='#b3c9e7';ctx.textAlign='center';ctx.fillText('SOL SYSTEM / CLICK TO EXPLORE',ox,oy+outerR*.81+15);ctx.textAlign='left'}
      ctx.restore();
     }
 
     sun(ox,oy,sunR,t,.65);
     if(a){
-     if(settings.lines&&p>.01){ctx.save();ctx.globalAlpha=(1-q)*p;atlasAxes(ox,oy,orbitR,1);orbitalWake(ox,oy,orbitR,orbitY,angle,earthAngle,-1,.72);orbitalWake(ep[0],ep[1],moonR,moonR*.65,angle,moonAngle,-1,.63);ctx.restore()}
+     if(settings.lines&&p>.01){ctx.save();ctx.globalAlpha=(1-q)*p;atlasAxes(ox,oy,orbitR,1);orbitalWake(ox,oy,orbitR,orbitY,angle,earthAngle,-1,.72);orbitalWake(ep[0],ep[1],moonR,moonR*moonRatio,moonTilt,moonAngle,-1,.63);ctx.restore()}
      sphere('rock',mp[0],mp[1],mix(Math.max(.8,outerR*.007),small*.012,p),.06);
      if(p>.01){ctx.font='10px system-ui';ctx.fillStyle='rgba(185,205,230,.9)';ctx.fillText('SUN',ox+sunR+7,oy);ctx.fillText('EARTH',ep[0]+eRadius+7,ep[1]-8);ctx.fillText('MOON',mp[0]+7,mp[1]+12)}
      if(p>.80){ctx.font='10px monospace';ctx.fillStyle='#8197b3';if(livingStage===1){const sec=livingAutoDue?Math.max(0,Math.ceil((livingAutoDue-Date.now())/1000)):null;ctx.textAlign='center';ctx.fillStyle='#c7d9ec';ctx.fillText(sec===null?'SELECT EARTH TO CONTINUE':'SELECT EARTH · AUTO APPROACH IN '+sec+'s',w*.5,h*.86);ctx.textAlign='left';ctx.fillStyle='#8197b3'}ctx.fillText('LIVE EARTH LONGITUDE '+a.earth.toFixed(2)+'°',Math.max(18,ox-orbitR),Math.min(h-60,oy+orbitR*.85));ctx.fillText('MOON PHASE '+a.phase.toFixed(2)+'°',Math.max(18,ox-orbitR),Math.min(h-44,oy+orbitR*.85+15));ctx.fillText(a.season.toUpperCase()+' · '+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(a.date)+' LONDON',Math.max(18,ox-orbitR),Math.min(h-28,oy+orbitR*.85+30))}
