@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.0 · 사람 말투로 다시 쓴 케이스 문장 — 2026-12-11
+- CTR, Catalina and Admin copy rewritten so it reads like a person talking, in English first, with the Korean following each changed sentence (반말 kept). 175 sentences changed: CTR 58, Catalina 64, Admin 53. Facts, numbers and scope unchanged; nothing new claimed.
+- Each spot has its own voice. Big Boldonse headlines are short and memorable ("Only 2% clicked the brand news. I wanted to know why.", "A door with no window.", "No fake progress bars."). Questions, leads and body are plain and concrete. The closing line of each case is a quieter, first-person note instead of a maxim.
+- Visible case copy now has no long dashes (28 → 0) and 2 "X instead of Y" contrasts (22 "X, not Y"-type before). Abstract nouns such as journey, capability and hierarchy: 49 → 5. The three identical "If I did it again" blocks now have their own headings.
+- Small labels made plain: "Decision proof" → "Why this option", "Analytical alternative" → "The other option", "Contribution · A principle to reuse" → "What I took away".
+- Case titles keep a space before the line break, so phones (where the break is hidden) don't run two sentences together.
+- Review sheet with every before/after line in English and Korean: the "케이스 문장 다시 쓰기 · 영/한 전문" doc.
+- Includes 2.5.0 (PR #41).
+- Checked: 14 sizes × 4 pages × English and Korean, no sideways scroll, clipped text or text under 12px; hero sections looked at in both languages.
+
 ## 2.5.0 · 케이스 페이지 완성도 — 2026-12-11
 - CTR, Catalina, Admin and Lab now use Home's rules. Type: 12 label · 15 body and cards · 18 question and lead · 22 box title · 32 next case · Boldonse display. Weights: 400 and 500.
 - The skim layer is kept and made clearer: eyebrow → Boldonse headline → question → lead are the only big, bright text, so a reader in a hurry can read just those and follow the case.

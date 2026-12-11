@@ -1,6 +1,6 @@
 # Yubin Park — Product Design
 
-Current version: **2.5.0 · 케이스 페이지 완성도** (2026-12-11). Previous: 2.4.0 · 홈 케이스 시트.
+Current version: **2.6.0 · 사람 말투로 다시 쓴 케이스 문장** (2026-12-11). Previous: 2.5.0 · 케이스 페이지 완성도.
 
 Hidden door: on the About page in Korean, drag the footer name onto the logo to open `versions.html` (desktop only). The page lists the major versions first, with every version under a fold. History in [CHANGELOG.md](CHANGELOG.md).
 
@@ -23,6 +23,9 @@ Every page-level block uses the same edge: `--page` (max content width, 1440px) 
 
 ## Type and surface rule
 Home, case pages and Lab share one scale: 12 label · 15 body and cards · 18 question and lead · 22 box title · 32 section or big figure, plus Boldonse for display headlines only. Weights 400 and 500. Radii: 28 cover or sheet · 16 panel · 20 picture · 999 pill. One glass surface per page section at most (Home sheets, case cover); other panels are flat, and a card inside a panel is a top rule, not another box. Mock screens and live demos keep their own sizes. Nothing visitor-facing under 12px except the footer copyright line.
+
+## Voice rule
+Case copy uses three voices by position. Boldonse headlines: short and memorable. Questions, leads, body and boxes: plain and concrete (who did what, with real nouns). The closing line of a case: a quiet first-person note, British understatement. Avoid "X, not Y" contrasts (one per page at most), long dashes, lists of three by habit, and abstract nouns where a concrete one exists. Korean follows the English in 반말.
 
 ## Edit
 All current page content and styles are in `public/`.
