@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1 · 네비게이션 글래스 제거 — 2026-12-11
+- Remove the header glass surface, border and scrolling blur veil. Preserve scroll behaviour, adaptive text colour and opaque mobile expanded menu.
+- No star-motion experiments or case content changes included. Browser edge and contrast checks not run.
+
 ## 2.4.0 · 홈 케이스 시트 — 2026-12-10
 - Home is now option E from the hero preview: full-screen title with a "3 cases" cue, then one sheet per case that sticks and stacks as you scroll. The next sheet slides over the previous one, which shrinks and dims.
 - Each sheet: number · name · year, title, one metric line, the three questions I asked, "Read case →", and a thumbnail built from the case's own screens (CTR and Catalina crops as WebP; Admin keeps its illustrative UI, labelled).
