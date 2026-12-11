@@ -249,10 +249,17 @@ const motionOptions=[
  ['drift','01 · Stellar drift','별마다 고유 방향 · 기존 속도 범위 유지'],
  ['depth','02 · Deep space','별의 깊이에 따른 이동 속도 차이'],
  ['curve','03 · Organic flow','방향이 천천히 바뀌는 부드러운 곡선'],
- ['hybrid','04 · Quiet universe','먼 별은 거의 고정 · 가까운 별만 독립적으로 부유']
+ ['hybrid','04 · Quiet universe','먼 별은 거의 고정 · 가까운 별만 독립적으로 부유'],
+ ['spatial','A · Spatial Depth','먼 별 수백 개와 가까운 흐린 별을 서로 다른 깊이로 분리'],
+ ['travel','B · Space Travel','별 사이를 이동하는 3D 관찰자 시점 · 원근과 짧은 잔상'],
+ ['clusters','C · Stellar Clusters','텅 빈 공간과 별 무리를 대비 · 서로 다른 흐름'],
+ ['starlight','D · Living Starlight','색온도·발광·반짝임이 서로 다른 별'],
+ ['atmosphere','E · Cosmic Atmosphere','기존 색감에 미세한 성운과 우주 먼지의 층을 추가']
 ];
 const motionParams=new URLSearchParams(location.search);
 const motionPreview=motionParams.has('motion');
+const advancedModes=['spatial','travel','clusters','starlight','atmosphere'];
+let motionIntensity=motionParams.has('intensity')&&Number.isFinite(Number(motionParams.get('intensity')))?Math.max(0,Math.min(1,Number(motionParams.get('intensity'))/100)):1;
 let starMotion=motionOptions.some(x=>x[0]===motionParams.get('motion'))?motionParams.get('motion'):'original';
 let starSpeed=motionPreview&&motionParams.has('starSpeed')&&Number.isFinite(Number(motionParams.get('starSpeed')))?Math.max(0,Math.min(3,Number(motionParams.get('starSpeed')))):1;
 let starClock=0;
@@ -270,21 +277,104 @@ function mountMotionPreview(){
  const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,nofollow';document.head.append(robots);
  const panel=document.createElement('aside');panel.id='motion-lab';panel.setAttribute('aria-label','Star motion comparison');
  const style=document.createElement('style');
- style.textContent='#motion-lab{position:fixed;right:20px;bottom:20px;z-index:2147483005;width:min(330px,calc(100vw - 40px));max-height:calc(100dvh - 40px);overflow:auto;background:rgba(12,17,26,.94);backdrop-filter:blur(20px);border:1px solid #ffffff24;border-radius:16px;padding:16px;color:#e8edf5;font:13px/1.5 system-ui,sans-serif;box-shadow:0 12px 40px #0007;box-sizing:border-box}#motion-lab *{box-sizing:border-box;letter-spacing:normal}#motion-lab h2{font:600 18px/1.3 system-ui;margin:4px 0 6px;color:inherit}#motion-lab small{font:10px/1.5 monospace;letter-spacing:1.5px;color:#99a8bd}#motion-lab p{margin:8px 0;color:#aebbd0;font:12px/1.5 system-ui}#motion-lab .motion-options{display:grid;gap:5px;margin:12px 0}#motion-lab button,#motion-restore{font:12px/1.4 system-ui;color:#e8edf5;background:#ffffff08;border:1px solid #ffffff25;border-radius:7px;padding:8px 10px;cursor:pointer;text-align:left}#motion-lab button[aria-pressed=true]{background:#dbe7fa;color:#101828;border-color:#dbe7fa}#motion-lab label{display:flex;align-items:center;gap:9px;margin:12px 0}#motion-lab input{width:100%;min-width:0;accent-color:#b9cdf4}#motion-lab output{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}#motion-lab .motion-actions{display:flex;gap:6px;flex-wrap:wrap}#motion-restore{position:fixed;right:20px;bottom:20px;z-index:2147483005;background:#101827ee}#motion-lab button:focus-visible,#motion-restore:focus-visible{outline:2px solid #bdd7ff;outline-offset:2px}#motion-lab[hidden],#motion-restore[hidden]{display:none!important}';
+ style.textContent='#motion-lab{position:fixed;right:20px;bottom:20px;z-index:2147483005;width:min(330px,calc(100vw - 40px));max-height:calc(100dvh - 40px);overflow:auto;background:rgba(12,17,26,.94);backdrop-filter:blur(20px);border:1px solid #ffffff24;border-radius:16px;padding:16px;color:#e8edf5;font:13px/1.5 system-ui,sans-serif;box-shadow:0 12px 40px #0007;box-sizing:border-box}#motion-lab *{box-sizing:border-box;letter-spacing:normal}#motion-lab h2{font:600 18px/1.3 system-ui;margin:4px 0 6px;color:inherit}#motion-lab small{font:10px/1.5 monospace;letter-spacing:1.5px;color:#99a8bd}#motion-lab p{margin:8px 0;color:#aebbd0;font:12px/1.5 system-ui}#motion-lab .motion-options{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:12px 0}#motion-lab .motion-options button:first-child{grid-column:1/-1}#motion-lab .motion-options button:nth-child(n+6){border-color:#879bb65c}#motion-lab .motion-options button[aria-pressed=true]{border-color:#dbe7fa}#motion-lab button,#motion-restore{font:12px/1.4 system-ui;color:#e8edf5;background:#ffffff08;border:1px solid #ffffff25;border-radius:7px;padding:8px 10px;cursor:pointer;text-align:left}#motion-lab button[aria-pressed=true]{background:#dbe7fa;color:#101828;border-color:#dbe7fa}#motion-lab label{display:flex;align-items:center;gap:9px;margin:12px 0}#motion-lab input{width:100%;min-width:0;accent-color:#b9cdf4}#motion-lab output{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}#motion-lab .motion-actions{display:flex;gap:6px;flex-wrap:wrap}#motion-restore{position:fixed;right:20px;bottom:20px;z-index:2147483005;background:#101827ee}#motion-lab button:focus-visible,#motion-restore:focus-visible{outline:2px solid #bdd7ff;outline-offset:2px}#motion-lab[hidden],#motion-restore[hidden]{display:none!important}';
  document.head.append(style);
- panel.innerHTML='<small>BACKGROUND / MOTION STUDY</small><h2>별의 움직임 비교</h2><p>실제 포트폴리오 · 다크 모드에서 비교</p><div class="motion-options"></div><p id="motion-description"></p><label>속도 <input id="motion-speed" type="range" min="0" max="3" step=".1" aria-label="별의 이동 속도"><output id="motion-value"></output></label><div class="motion-actions"><button id="motion-reset">초기 위치</button><button id="motion-hide">화면만 보기</button><button id="motion-copy">링크 복사</button></div><p id="motion-status" aria-live="polite">기존 빛과 레이아웃은 그대로 유지.</p>';
+ panel.innerHTML='<small>BACKGROUND / MOTION STUDY</small><h2>별의 움직임 비교</h2><p>실제 포트폴리오 · 다크 모드에서 비교</p><div class="motion-options"></div><p id="motion-description"></p><label>속도 <input id="motion-speed" type="range" min="0" max="3" step=".1" aria-label="별의 이동 속도"><output id="motion-value"></output></label><label id="motion-intensity-label">효과 강도 <input id="motion-intensity" type="range" min="0" max="100" step="5" aria-label="새 효과 강도"><output id="motion-intensity-value"></output></label><div class="motion-actions"><button id="motion-reset">초기 위치</button><button id="motion-hide">화면만 보기</button><button id="motion-copy">링크 복사</button></div><p id="motion-status" aria-live="polite">A–E는 공간감과 발광을 크게 다르게 실험해. 기존 시안도 그대로 비교 가능.</p>';
  const restore=document.createElement('button');restore.id='motion-restore';restore.textContent='모션 비교 열기';restore.hidden=true;
  document.body.append(panel,restore);
  const opts=panel.querySelector('.motion-options'),slider=panel.querySelector('#motion-speed');
- function sync(){for(const b of opts.children)b.setAttribute('aria-pressed',String(b.dataset.motion===starMotion));panel.querySelector('#motion-description').textContent=motionOptions.find(x=>x[0]===starMotion)[2];slider.value=starSpeed;panel.querySelector('#motion-value').textContent=starSpeed.toFixed(1)+'×';const u=new URL(location.href);u.searchParams.set('motion',starMotion);u.searchParams.set('starSpeed',starSpeed);history.replaceState(null,'',u);}
+ function sync(){for(const b of opts.children)b.setAttribute('aria-pressed',String(b.dataset.motion===starMotion));panel.querySelector('#motion-description').textContent=motionOptions.find(x=>x[0]===starMotion)[2];slider.value=starSpeed;panel.querySelector('#motion-value').textContent=starSpeed.toFixed(1)+'×';const u=new URL(location.href);u.searchParams.set('motion',starMotion);u.searchParams.set('starSpeed',starSpeed);u.searchParams.set('intensity',Math.round(motionIntensity*100));panel.querySelector('#motion-intensity').value=Math.round(motionIntensity*100);panel.querySelector('#motion-intensity-value').textContent=Math.round(motionIntensity*100)+'%';panel.querySelector('#motion-intensity-label').style.display=advancedModes.includes(starMotion)?'flex':'none';history.replaceState(null,'',u);}
  for(const [id,label] of motionOptions){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.motion=id;b.onclick=()=>{starMotion=id;starClock=0;sync()};opts.append(b)}
  slider.oninput=()=>{starSpeed=Number(slider.value);sync()};
+ panel.querySelector('#motion-intensity').oninput=e=>{motionIntensity=Number(e.target.value)/100;sync()};
  panel.querySelector('#motion-reset').onclick=()=>{starClock=0};
  panel.querySelector('#motion-hide').onclick=()=>{panel.hidden=true;restore.hidden=false};
  restore.onclick=()=>{panel.hidden=false;restore.hidden=true};
  panel.querySelector('#motion-copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);panel.querySelector('#motion-status').textContent='링크 복사 완료'}catch{panel.querySelector('#motion-status').textContent='주소창의 링크를 복사해줘.'}};
  addEventListener('keydown',e=>{if(e.key==='Escape'){panel.hidden=false;restore.hidden=true}});
  sync();
+}
+
+
+/* Visual studies: seeded particles, perspective projection, clustered distributions,
+   star optics and a cached procedural dust field. No external assets. */
+function createSpaceStudies(doc){
+ let seed=126891;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const tau=Math.PI*2,wrap=(x,n)=>((x%n)+n)%n;
+ const normal=()=>Math.sqrt(-2*Math.log(Math.max(1e-9,rnd())))*Math.cos(tau*rnd());
+ const pts=Array.from({length:760},(_,i)=>({x:rnd(),y:rnd(),z:rnd(),a:rnd()*tau,p:rnd()*tau,v:rnd(),c:rnd(),n:normal(),m:normal(),g:i%5}));
+ const centers=[[.12,.26],[.76,.16],[.86,.73],[.37,.88],[.57,.39]];
+ const dust=doc.createElement('canvas');dust.width=440;dust.height=280;
+ const dc=dust.getContext('2d');
+ function hash(x,y){let n=Math.imul(x,374761393)+Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+ function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);let a=hash(i,j)*(1-u)+hash(i+1,j)*u,b=hash(i,j+1)*(1-u)+hash(i+1,j+1)*u;return a*(1-v)+b*v}
+ function fbm(x,y){let s=0,a=.5;for(let j=0;j<6;j++){s+=a*noise(x,y);x=x*2.03+11.5;y=y*2.01+9.3;a*=.5}return s}
+ if(dc){const im=dc.createImageData(dust.width,dust.height);for(let y=0;y<dust.height;y++)for(let x=0;x<dust.width;x++){
+  const u=x/dust.width,v=y/dust.height,q=fbm(u*5+12,v*4+20),r=fbm(u*7+q*3,v*6+q*2);
+  const ridge=Math.exp(-Math.pow((v-(.77-.50*u+.12*Math.sin(u*9)))*4.2,2));
+  const cloud=Math.max(0,(r-.32)*2.8)*ridge;
+  const i=(y*dust.width+x)*4,c=fbm(u*2+2,v*3+9);
+  im.data[i]=Math.round(64+110*c);im.data[i+1]=Math.round(87+65*(1-c));im.data[i+2]=Math.round(158+63*c);im.data[i+3]=Math.min(130,Math.round(cloud*140));
+ }dc.putImageData(im,0,0)}
+ function dot(ctx,x,y,r,col,a,halo=0,spike=false){
+  if(a<=.005||r<=0)return;
+  ctx.globalAlpha=Math.min(1,a);
+  if(halo>0){const g=ctx.createRadialGradient(x,y,0,x,y,halo);g.addColorStop(0,'rgba('+col+',.65)');g.addColorStop(.24,'rgba('+col+',.20)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(x-halo,y-halo,halo*2,halo*2)}
+  ctx.fillStyle='rgb('+col+')';ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
+  if(spike){ctx.globalAlpha=a*.48;ctx.strokeStyle='rgb('+col+')';ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(x-halo*.83,y);ctx.lineTo(x+halo*.83,y);ctx.moveTo(x,y-halo);ctx.lineTo(x,y+halo);ctx.stroke()}
+ }
+ function draw(ctx,w,h,t,px,py,scroll,mode,I,moving){
+ const base=Math.min(w,h),cX=w*.5,cY=h*.48;
+ ctx.save();
+ if(mode==='atmosphere'){
+   ctx.globalAlpha=.67*I;
+   ctx.globalCompositeOperation='screen';
+   ctx.drawImage(dust,-w*.11+Math.sin(t*.025)*w*.035+px*15,-h*.10+py*10,w*1.22,h*1.20);
+   ctx.globalCompositeOperation='source-over';
+ }
+ for(let i=0;i<pts.length;i++){
+  const s=pts[i],z=s.z,near=Math.pow(z,3),col=s.c<.17?'255,215,174':s.c>.78?'166,201,255':'221,232,249';
+  let x,y,r,alpha,halo=0,spike=false;
+  if(mode==='spatial'){
+   const v=.25+near*24;x=wrap(s.x*w+Math.cos(s.a)*v*t+px*near*75,w);y=wrap(s.y*h+Math.sin(s.a)*v*t+py*near*65-scroll*.022*near,h);
+   r=.22+near*1.05;alpha=.14+near*.52;
+   if(z>.965){halo=6+near*8*I;r=.8+near*.55;alpha=.50}
+   if(i>=Math.round(320+440*I))continue;
+  }else if(mode==='travel'){
+   if(i>=Math.round(240+280*I))continue;
+   const depth=1-wrap(s.z+t*(.012+.015*I),1)*.96;
+   const f=.7/depth;const dx=(s.x-.5)*w,dy=(s.y-.5)*h;
+   x=cX+dx*f-px*45*f;y=cY+dy*f-py*45*f;
+   if(x<0||x>w||y<0||y>h)continue;
+   const fade=Math.min(1,depth*14, (1-depth)*20);
+   r=.25+Math.min(2.3,.17/depth);alpha=(.20+Math.min(.65,.09/depth))*fade;
+   if(I>.05&&depth<.65){const len=Math.min(35,Math.pow(1/depth,1.6)*1.7)*I;const a=Math.atan2(y-cY,x-cX);ctx.globalAlpha=alpha*.55;const tx=x-Math.cos(a)*len,ty=y-Math.sin(a)*len,g=ctx.createLinearGradient(tx,ty,x,y);g.addColorStop(0,'rgba('+col+',0)');g.addColorStop(1,'rgba('+col+',.85)');ctx.strokeStyle=g;ctx.lineWidth=Math.max(.35,r*.65);ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke()}
+   halo=depth<.18?5*I:0;
+  }else if(mode==='clusters'){
+   if(i>=Math.round(260+400*I))continue;
+   const group=s.g,center=centers[group],a=group*1.7+1;
+   const mix=I*(i%7===0?.15:1),sx=s.x*(1-mix)+(center[0]+s.n*(.055+.025*group/4))*mix,sy=s.y*(1-mix)+(center[1]+s.m*(.075+.018*group))*mix;
+   x=wrap(sx*w+Math.cos(a)*t*(1+group*.65)+Math.cos(s.a)*t*.45+px*near*25,w);y=wrap(sy*h+Math.sin(a)*t*(1+group*.65)+Math.sin(s.a)*t*.45+py*near*20,h);
+   r=.22+near*1.05;alpha=.12+near*.65;halo=z>.97?6*I:0;
+  }else if(mode==='starlight'){
+   if(i>=Math.round(240+210*I))continue;
+   const v=.6+near*8;x=wrap(s.x*w+Math.cos(s.a)*t*v+px*near*22,w);y=wrap(s.y*h+Math.sin(s.a)*t*v+py*near*20,h);
+   const blink=.64+.36*Math.sin(t*(.6+s.v*1.8)+s.p);
+   r=.28+near*1.35;alpha=(.20+near*.72)*(1-I+I*blink);
+   if(z>.91){halo=(5+near*11)*I;spike=z>.982&&I>.4;alpha=Math.max(.25,alpha)}
+  }else{
+   if(i>=Math.round(300+460*I))continue;
+   const v=.15+near*5;
+   x=wrap(s.x*w+Math.cos(s.a)*t*v+px*near*36,w);y=wrap(s.y*h+Math.sin(s.a)*t*v+py*near*28,h);
+   r=.16+near*.85;alpha=.09+near*.60;
+   if(z>.976){halo=5*I;r=1.1;alpha=.68}
+  }
+  dot(ctx,x,y,r,col,alpha,halo,spike);
+ }
+ ctx.restore();
+ }
+ return {draw};
 }
 
 const extra={saturation:32,size:54,amplitude:100,stars:100,hue:0,tone:74,planetLight:81,planetX:127,planetY:72};
@@ -294,11 +384,12 @@ function build(){dispose();dispose=()=>{};const d=frame.contentDocument,wnd=fram
 const resize=()=>{w=wnd.innerWidth;h=wnd.innerHeight;const ratio=Math.min(wnd.devicePixelRatio||1,1.5);c.width=w*ratio;c.height=h*ratio;planet.width=c.width;planet.height=c.height;ctx.setTransform(ratio,0,0,ratio,0,0)},pointer=e=>{tx=e.clientX/w-.5;ty=e.clientY/h-.5};
 function glow(x,y,r,col){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
 const measure=()=>{safeBoxes=[...d.querySelectorAll('h1,h2,h3,.hero-questions,.v15-hero-intro,.v15-hero-method,.project-copy,.q-belt')].map(e=>e.getBoundingClientRect()).filter(b=>b.bottom>0&&b.top<h)};wnd.addEventListener('scroll',measure,{passive:true});
+const studies=createSpaceStudies(d);
 const palette=getComputedStyle(d.documentElement),colors=['--g1','--g2','--g3','--g4'].map((key,i)=>palette.getPropertyValue(key).trim()||['#36d1b0','#4f7dff','#c38bff','#ffb08a'][i]);
 function render(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;const moving=!paused&&!reduce.matches&&!d.hidden;if(moving){t+=dt*speed/100;starClock+=dt*speed/100*starSpeed;px+=(tx-px)*.025;py+=(ty-py)*.025}ctx.globalAlpha=1;ctx.fillStyle='#03050b';ctx.fillRect(0,0,w,h);ctx.globalAlpha=light/100;if(['color','edge','shadow'].includes(mode)){const scale=extra.size/100,amp=extra.amplitude/100,base=Math.max(w,h),lights=[[colors[0],.10,.16,.45,0],[colors[1],.92,.26,.43,2],[colors[2],.72,.94,.46,4],[colors[3],.16,.86,.36,6]];ctx.save();for(const [col,x,y,r,phase] of lights){glow(w*x+Math.sin(t*.23+phase)*base*.14*amp,h*y+Math.cos(t*.19+phase)*base*.12*amp,base*r*scale,adjustColor(col,extra.hue,extra.saturation,extra.tone))}ctx.restore();}
 if(mode==='nebula'){glow(w*.72+Math.sin(t*.06)*w*.025,h*.32,w*.52,'#15274a');glow(w*.26,h*.78,w*.43,'#201330');glow(w*.63,h*.58,w*.26,'#0b2630')}else if(mode==='deep')glow(w*.77,h*.25,w*.52,'#0a1729');else if(mode==='orbit'){ctx.globalAlpha=light/100;const r=Math.max(w,h)*.63,x=w*extra.planetX/100,y=h*extra.planetY/100;ctx.save();ctx.translate(px*4,py*4);const g=ctx.createRadialGradient(x-r*.6,y-r*.7,0,x,y,r);g.addColorStop(0,'#0d1b2f');g.addColorStop(.65,'#060b14');g.addColorStop(1,'#020308');ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fillStyle=g;ctx.fill();ctx.globalAlpha=light/100*extra.planetLight/100;ctx.shadowColor='#7aafff';ctx.shadowBlur=13;ctx.strokeStyle='#315279';ctx.lineWidth=1.3;ctx.stroke();ctx.restore()}
 if(mode==='edge'||mode==='shadow'){const layer=planet;const lc=layer.getContext('2d');lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,layer.width,layer.height);lc.globalCompositeOperation='source-over';lc.filter='none';lc.shadowBlur=0;lc.setTransform(c.width/w,0,0,c.height/h,0,0);const r=Math.max(w,h)*.72,x=w*.86+r,y=h*.63;lc.beginPath();lc.arc(x,y,r,0,6.283);const g=lc.createRadialGradient(x-r*.7,y-r*.55,0,x,y,r);g.addColorStop(0,'#132337');g.addColorStop(.7,'#040810');g.addColorStop(1,'#010207');lc.fillStyle=g;lc.fill();if(mode==='edge'){lc.strokeStyle='#537aa0';lc.lineWidth=.7;lc.shadowColor='#8fbaff';lc.shadowBlur=12;lc.stroke()}else{lc.shadowBlur=60;lc.shadowColor='#5480ad';lc.strokeStyle='#172b40';lc.lineWidth=18;lc.stroke()}lc.globalCompositeOperation='destination-in';const mask=lc.createLinearGradient(w*.82,0,w,0);mask.addColorStop(0,'transparent');mask.addColorStop(.7,'#000');mask.addColorStop(1,'#000');lc.fillStyle=mask;lc.fillRect(0,0,w,h);/* Fade around visible text, including after scrolling. */lc.globalCompositeOperation='destination-out';lc.filter='blur(24px)';lc.fillStyle='#000';for(const box of safeBoxes){lc.fillRect(box.left-35,box.top-25,box.width+70,box.height+50)}ctx.globalAlpha=light/100;ctx.drawImage(layer,0,0,w,h)}
-for(const s of stars){const z=.15+s.z*s.z,offset=starOffset(s,z,starClock),x=((s.x*w+offset[0]+px*z*16)%w+w)%w,y=((s.y*h+offset[1]+py*z*12-wnd.scrollY*.012*z)%h+h)%h;ctx.globalAlpha=(['color','edge','shadow'].includes(mode)?extra.stars/100:1)*light/100*(.18+z*.55)*(moving?.84+Math.sin(t*.65+s.p)*.16:1);ctx.fillStyle='#c1d0e8';ctx.beginPath();ctx.arc(x,y,.25+s.z*.85,0,6.283);ctx.fill()}ctx.globalAlpha=1;raf=wnd.requestAnimationFrame(render)}resize();measure();const onResize=()=>{resize();measure()};wnd.addEventListener('resize',onResize);wnd.addEventListener('pointermove',pointer,{passive:true});raf=wnd.requestAnimationFrame(render);dispose=()=>{wnd.cancelAnimationFrame(raf);wnd.removeEventListener('scroll',measure);wnd.removeEventListener('resize',onResize);wnd.removeEventListener('pointermove',pointer);c.remove();style.remove()}}
+if(advancedModes.includes(starMotion)){studies.draw(ctx,w,h,starClock,px,py,wnd.scrollY,starMotion,motionIntensity,moving)}else for(const s of stars){const z=.15+s.z*s.z,offset=starOffset(s,z,starClock),x=((s.x*w+offset[0]+px*z*16)%w+w)%w,y=((s.y*h+offset[1]+py*z*12-wnd.scrollY*.012*z)%h+h)%h;ctx.globalAlpha=(['color','edge','shadow'].includes(mode)?extra.stars/100:1)*light/100*(.18+z*.55)*(moving?.84+Math.sin(t*.65+s.p)*.16:1);ctx.fillStyle='#c1d0e8';ctx.beginPath();ctx.arc(x,y,.25+s.z*.85,0,6.283);ctx.fill()}ctx.globalAlpha=1;raf=wnd.requestAnimationFrame(render)}resize();measure();const onResize=()=>{resize();measure()};wnd.addEventListener('resize',onResize);wnd.addEventListener('pointermove',pointer,{passive:true});raf=wnd.requestAnimationFrame(render);dispose=()=>{wnd.cancelAnimationFrame(raf);wnd.removeEventListener('scroll',measure);wnd.removeEventListener('resize',onResize);wnd.removeEventListener('pointermove',pointer);c.remove();style.remove()}}
 build();mountMotionPreview();addEventListener('pagehide',()=>dispose());
 })();
 
