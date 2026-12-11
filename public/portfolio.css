@@ -944,3 +944,29 @@ html body footer .footer-id a>span{font-size:12px!important;line-height:1.4!impo
 html body footer .footer-id small.site-legal{display:block;margin-top:16px;font-size:11px!important;line-height:1.5!important;letter-spacing:.02em!important;text-transform:none!important;font-weight:400!important;
   color:color-mix(in srgb,var(--ink) 38%,transparent)!important}
 html body footer .footer-id .site-legal span.site-version{font-size:inherit!important;letter-spacing:inherit!important;text-transform:none!important;margin-left:6px;opacity:.6;color:inherit!important}
+
+/* ===== 2.7.0 · Case grid: two widths =====
+   Case pages use two widths only.
+   Text width (--cg-text): every paragraph, picture and box in the story.
+   Content width (rail edge to page edge): the hero, the summary rows, the next-case card and one point picture per case (.is-point).
+   The contents rail keeps its width; --page is unchanged, so header and footer edges stay the same as Home. */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]){--cg-text:640px;--cg-start:calc(var(--rail) + var(--rail-gap))}
+@media (min-width:761px){
+ /* everything in a chapter stops at the text edge */
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .story-content :is(.chapter,.v15-method-case)>:not(.chapter-heading):not(.is-point),
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .story-content .chapter-heading>:not(h2){width:auto!important;max-width:min(var(--cg-text),100%)!important;margin-left:0!important;margin-right:0!important}
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .story-content .chapter-body>*{max-width:none!important;width:auto!important}
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .story-content :is(.chapter,.v15-method-case)>aside.v14-proof{margin-left:0!important}
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .story-content>.v15-method-case{width:auto!important;max-width:min(var(--cg-text),100%)!important;margin-left:0!important;margin-right:0!important}
+ /* the one picture per case that carries the result gets the full content width */
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .story-content .is-point{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
+ /* summary rows read inside the text width too */
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .quick-read dl{max-width:var(--cg-text)!important}
+}
+@media (min-width:1101px){
+ /* the hero, the role/scope rows and the next-case card start on the same line as the chapters */
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main>:is(.case-hero,.case-overview,.next-case){margin-left:var(--cg-start)!important;width:auto!important;max-width:none!important}
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main>.case-overview{padding-left:0!important;padding-right:0!important}
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main>:is(.case-hero,.next-case){padding-left:clamp(28px,3.4vw,52px)!important;padding-right:clamp(28px,3.4vw,52px)!important}
+ html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .case-overview dl{grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:48px!important}
+}

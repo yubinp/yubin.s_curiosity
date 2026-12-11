@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.0 · 케이스 페이지 그리드: 폭 두 개 — 2026-12-11
+- CTR, Catalina and Admin now use two widths only. Every paragraph, picture and box in the story stops at one text edge (640px). The hero, the role/scope rows, the next-case card and one point picture per case run to the page edge.
+- One point picture per case gets the full width, so the result stands out: CTR's "Two rounds of changes" chart, Catalina's playlist interface, Admin's dashboard. The reconstructed as-is wireframe in CTR is no longer bigger than the real screens.
+- Above 1100px the hero, the role/scope rows and the next-case card start on the chapter line, so the page has one content start line instead of two. The role/scope rows are three equal columns.
+- The contents rail keeps its width, and --page is unchanged, so header and footer edges match Home.
+- Chapter questions, leads, body and summary rows share the text edge. English body about 70–75 characters a line (76–91 before); chapter questions no longer run 117 characters.
+- Distinct right edges in the CTR story at 1440px, not counting headline rag: 6 → 2 (text edge and page edge). Catalina and Admin: the same two.
+- check-edges knows the new start line for those three blocks on case pages.
+- Checked: 14 sizes × CTR, Catalina, Admin, Lab × English and Korean — no sideways scroll, nothing wider than the screen, no clipped text, no text under 12px. check-edges: 0. All pages at 1440/390 in both languages: no errors.
+
 ## 2.6.0 · 사람 말투로 다시 쓴 케이스 문장 — 2026-12-11
 - CTR, Catalina and Admin copy rewritten so it reads like a person talking, in English first, with the Korean following each changed sentence (반말 kept). 175 sentences changed: CTR 58, Catalina 64, Admin 53. Facts, numbers and scope unchanged; nothing new claimed.
 - Each spot has its own voice. Big Boldonse headlines are short and memorable ("Only 2% clicked the brand news. I wanted to know why.", "A door with no window.", "No fake progress bars."). Questions, leads and body are plain and concrete. The closing line of each case is a quieter, first-person note instead of a maxim.
