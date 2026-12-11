@@ -829,3 +829,88 @@ html body .editorial-header .theme{font-size:0!important;width:32px;height:32px;
 html body .editorial-header .theme::before{content:"";width:16px;height:16px;background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* ===== 2.5.0 · Case pages + Lab: the same rules as Home =====
+   Skim   eyebrow → Boldonse headline → question → lead. Read only these and the case still makes sense,
+          so they are the only big, bright text. Everything else is one quiet size.
+   Type   12 label · 15 body and cards · 18 question and lead · 22 box title · 32 next case · Boldonse display
+   Weight 400 text · 500 titles, labels, emphasis
+   Shape  28 case cover · 16 panel · 20 picture · 999 pill. One glass surface (the cover); every other panel is flat.
+          A card inside a panel is a top rule, not another box. */
+:root{--panel:color-mix(in srgb,var(--ink) 4%,transparent);--panel-edge:color-mix(in srgb,var(--ink) 11%,transparent);--read:color-mix(in srgb,var(--ink) 78%,transparent)}
+
+/* surfaces: no blur and no shadow below the cover */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.case-decision-inputs>div,.case-decision-output,.case-decision-steps>div,.case-tradeoff>div,.v14-proof,.v14-next-test,.v15-method-case,.v15-transfer,.wf-row,.original-figure,.story-addition,.fold,.figure-stage,.next-case,.design-question,.evidence-addition,.independent-art,.v14-build-ledger,.v14-proof-compare>div){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+/* level 1 · panel */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.fold,.fold[open],.v15-method-case,.story-addition,.v14-proof,.v14-next-test,.case-decision-output,.next-case,.design-question,.evidence-addition,.v14-build-ledger){
+  background:var(--panel)!important;border:1px solid var(--panel-edge)!important;border-radius:16px!important}
+/* pictures */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.original-figure,.figure-stage,.wf-row,.independent-art){
+  background:var(--panel)!important;border:1px solid var(--panel-edge)!important;border-radius:20px!important}
+/* level 2 · a card inside a panel, or a row of facts, is a rule */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.case-decision-inputs>div,.case-decision-steps>div,.case-tradeoff>div,.v14-proof-compare>div,.fold-body :is(.v14-proof,.v14-next-test,.v15-method-case,.v15-transfer),.story-addition :is(.v14-proof,.v14-next-test),.v14-build-ledger .v14-proof-compare>div){
+  background:none!important;border:0!important;border-top:1px solid var(--panel-edge)!important;border-radius:0!important;padding:16px 0 0!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main .v14-proof-compare>div.v14-selected{border-top:2px solid var(--ink)!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main .v15-transfer{background:none!important;border:0!important;border-top:1px solid var(--panel-edge)!important;border-radius:0!important}
+/* the cover: the one glass surface, like a sheet on Home */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .case-hero{border-radius:28px!important;border:1px solid var(--panel-edge)!important;box-shadow:none!important;
+  -webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.review-toggle,.fold-more,.project-status){border-radius:999px!important}
+
+/* type · labels */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body :is(main .eyebrow,.case-eyebrow,.case-eyebrow span,.tags,.tags span,.v14-proof-kicker,.v14-option,.addition-label,.v15-method-grid>div>span,.case-decision-steps>div>span,.case-overview dt,.quick-read dt,.step-tag,.v14-build-facts span,.independent-meta,.independent-meta span,.project-status){
+  font-size:12px!important;line-height:1.4!important;letter-spacing:.08em!important;font-weight:500!important}
+html[lang=en]:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body :is(.v14-proof-kicker,.v14-option,.addition-label,.v15-method-grid>div>span,.case-decision-steps>div>span,.case-overview dt,.quick-read dt,.step-tag){text-transform:uppercase}
+/* type · captions and small links */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body :is(main figcaption,.chart-caption,.wf-label,.wf-note,.wf-title,.wf-next,.case-toolbar a,.review-toggle,.toc>a,.private-note,.v15-method-caveat){
+  font-size:12px!important;line-height:1.5!important;letter-spacing:0!important;font-weight:400!important;text-transform:none!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body .toc>a.active{font-weight:500!important}
+/* type · body and cards: one quiet size */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.chapter-body p,.fold-body p,.case-decision-inputs p,.case-decision-output p,.case-decision-steps p,.case-tradeoff p,.v14-proof p,.v14-proof-compare p,.v14-next-test p,.v15-method-case p,.v15-method-grid p,.v15-transfer p,.story-addition>p,.case-overview dd,.case-evidence p,.evidence-addition p,.evidence-addition li,.design-question>p:not(.eyebrow),.independent-card p,.v14-build-intro,.v14-build-body p,.v14-build-body li,.research-intro>p,.next-case p):not(.chapter-lead):not(.growth-summary):not(.chart-caption):not(.wf-note):not(.wf-title):not(.v15-method-caveat){
+  font-size:15px!important;line-height:1.6!important;font-weight:400!important;letter-spacing:0!important}
+html[lang=ko]:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.chapter-body p,.fold-body p,.v15-transfer p,.case-evidence p):not(.chapter-lead){line-height:1.7!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.chapter-body>p,.fold-body .chapter-body>p,.case-evidence p,.v14-build-intro):not(.chapter-lead){color:var(--read)}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.case-decision-steps strong,.case-tradeoff strong,.v14-proof-compare :is(h3,h4),.build-steps h4,.growth-row strong,.case-overview dd strong){
+  font-size:15px!important;line-height:1.45!important;font-weight:500!important;letter-spacing:0!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.chapter-body,.fold-body,.case-overview,.quick-read,.v15-method-case,.v15-transfer) :is(strong,b){font-weight:500!important}
+/* type · box titles */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.case-decision-inputs h3,.case-decision-output h3,.fold>summary,.fold>summary span,.v14-proof>h3,.v14-next-test h3,.v15-method-case h3,.v15-transfer h3,.story-addition h3,.case-tradeoff h3,.chapter-body h3,.design-question h3,.evidence-addition h3,.v14-build-ledger>summary,.independent-card h2){
+  font-size:22px!important;line-height:1.35!important;font-weight:500!important;letter-spacing:-.01em!important}
+/* type · the skim layer under each headline */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.case-hero>p,.chapter-lead,.quick-read dd,.independent-card h3){
+  font-size:18px!important;line-height:1.5!important;font-weight:400!important;letter-spacing:-.005em!important;color:var(--ink)!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .chapter-q{font-size:18px!important;line-height:1.45!important;font-weight:400!important;letter-spacing:-.005em!important;color:var(--muted)!important}
+html[lang=ko]:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.case-hero>p,.chapter-lead,.quick-read dd){line-height:1.6!important}
+/* type · large figures */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .next-case h2{font-family:Geist,"Pretendard Variable","Noto Sans KR",sans-serif!important;font-size:32px!important;line-height:1.2!important;font-weight:500!important;letter-spacing:-.02em!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .growth-summary{font-size:22px!important;line-height:1.35!important;font-weight:500!important;letter-spacing:-.01em!important}
+/* links that move you on */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main :is(.hero-bottom>a,.quick-read>a,.independent-card .text-link,.v14-build-facts .text-link){
+  font-size:15px!important;line-height:1.5!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main .fold-more,html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system],[data-gpage=research]) body main .fold-more span{font-size:15px!important;font-weight:500!important;letter-spacing:0!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .next-case{min-height:0!important;padding-top:36px!important;padding-bottom:40px!important}
+@media (min-width:761px) and (max-width:1100px){
+  html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .case-overview dl{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media (max-width:760px){
+  /* phones: the summary reads top to bottom instead of in two narrow columns */
+  html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .case-overview dl{grid-template-columns:minmax(0,1fr)!important;row-gap:20px!important}
+}
+/* reading folds, comparisons, process steps and tables join the same body size; the live demos and mock screens keep their own */
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main :is(.reading-detail p,.compare>div>p,.build-steps p,.table-wrap td){font-size:15px!important;line-height:1.55!important;font-weight:400!important;letter-spacing:0!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .reading-detail>summary{font-size:15px!important;line-height:1.5!important;font-weight:400!important;letter-spacing:0!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .flow>div>strong{font-size:15px!important;line-height:1.4!important;font-weight:500!important;letter-spacing:0!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main :is(.flow small,.flow-pair>div>small,.compare>div>span){font-size:12px!important;line-height:1.4!important;font-weight:500!important;letter-spacing:.08em!important}
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .table-wrap th{font-size:12px!important;line-height:1.4!important;font-weight:500!important;letter-spacing:.08em!important}
+/* Lab cover art keeps its picture text; only the frame changes */
+html[data-gpage=research] body main .independent-card h2{margin-top:8px!important}
+
+html:is([data-gpage=ctr],[data-gpage=krust],[data-gpage=system]) body main .growth-row>span{font-size:12px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:0!important}
+/* site-wide footer, same as Home: name and sign-off 15, role 12 */
+html body footer :is(p,a){font-size:15px!important;line-height:1.55!important;letter-spacing:0!important;font-weight:400!important}
+html body footer .footer-id a>span{font-size:12px!important;line-height:1.4!important;letter-spacing:.08em!important;font-weight:500!important;text-transform:uppercase}
+/* site-wide footer: name and line stay; copyright and version are the smallest, quietest text on the page */
+html body footer .footer-id small.site-legal{display:block;margin-top:16px;font-size:11px!important;line-height:1.5!important;letter-spacing:.02em!important;text-transform:none!important;font-weight:400!important;
+  color:color-mix(in srgb,var(--ink) 38%,transparent)!important}
+html body footer .footer-id .site-legal span.site-version{font-size:inherit!important;letter-spacing:inherit!important;text-transform:none!important;margin-left:6px;opacity:.6;color:inherit!important}

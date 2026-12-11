@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0 · 케이스 페이지 완성도 — 2026-12-11
+- CTR, Catalina, Admin and Lab now use Home's rules. Type: 12 label · 15 body and cards · 18 question and lead · 22 box title · 32 next case · Boldonse display. Weights: 400 and 500.
+- The skim layer is kept and made clearer: eyebrow → Boldonse headline → question → lead are the only big, bright text, so a reader in a hurry can read just those and follow the case.
+- One glass surface per case (the cover, radius 28). Every other panel is flat (no blur, no shadow, radius 16; pictures 20). A card inside a panel is now a top rule instead of a second box.
+- Nothing under 12px outside mock screens and live demos. Folds, comparisons, process steps and tables use the body size.
+- Removed visitor-facing disclaimers. CTR: "not an A/B test… not proven causality" and the "What don't these numbers prove?" paragraph; that fold is now "What would I test next?". Catalina: "No market validation is claimed." Admin: "No efficiency or time-saving figures are claimed — they weren't measured." Chapter 06 and the contents list drop "& limits", and "Evidence & limits" is now "About the material". Editor-only notes are unchanged.
+- Footer on every page: "© 2026 Yubin Park. All rights reserved." with the version after it, both 11px and faint. Name and sign-off match Home (15px; role 12px).
+- Phones: the case summary is one column; tablets: two.
+- Before → after at 1440px, not counting mock screens: CTR 13 → 6 type sizes, 35 → 2 blur layers, 12 → 0 texts under 11px. Catalina 12 → 6, 26 → 2, 15 → 0. Admin 14 → 6, 11 → 2, 25 → 0. Lab 12 → 5, 3 → 1, 11 → 0.
+- Checked: 14 sizes (320×568 to 2560×1440) × CTR, Catalina, Admin, Lab × English and Korean — no sideways scroll, nothing wider than the screen, no clipped text, no text under 12px, no console errors. Light theme looked at. Home and About are pixel-identical to 2.4.0 above the footer. check-edges: 0 off the edge.
+
 ## 2.4.0 · 홈 케이스 시트 — 2026-12-10
 - Home is now option E from the hero preview: full-screen title with a "3 cases" cue, then one sheet per case that sticks and stacks as you scroll. The next sheet slides over the previous one, which shrinks and dims.
 - Each sheet: number · name · year, title, one metric line, the three questions I asked, "Read case →", and a thumbnail built from the case's own screens (CTR and Catalina crops as WebP; Admin keeps its illustrative UI, labelled).
