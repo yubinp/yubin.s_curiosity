@@ -271,7 +271,16 @@ const celestialOptions=[
 const readNum=(k,def,min,max)=>motionParams.has(k)&&Number.isFinite(Number(motionParams.get(k)))?Math.min(max,Math.max(min,Number(motionParams.get(k)))):def;
 const celestial={mode:celestialOptions.some(x=>x[0]===motionParams.get('celestial'))?motionParams.get('celestial'):'off',opacity:readNum('planetOpacity',90,0,100)/100,scale:readNum('planetScale',48,10,300)/100,x:readNum('planetX',83,0,120)/100,y:readNum('planetY',27,-20,120)/100,speed:readNum('orbitSpeed',100,0,300)/100,lines:motionParams.get('orbitLines')!=='0',stars:motionParams.get('showStars')!=='0'};
 let orbitClock=0;
-let livingHover=false,livingOpen=false,liveGlobe=null,liveHit=null,liveRefresh=null;
+let livingHover=false,livingOpen=false,liveGlobe=null,liveHit=null,liveNav=null;
+let livingStage=celestial.mode==='living'?(motionParams.get('stage')==='earth'?2:motionParams.get('stage')==='orbit'?1:0):0;
+let livingView=livingStage,livingFrame=0;
+function setLivingStage(n){
+ livingStage=Math.max(0,Math.min(2,n));livingOpen=livingStage>0;livingHover=false;
+ document.documentElement.classList.toggle('living-explore',livingOpen);
+ if(liveNav){liveNav.hidden=!livingOpen;liveNav.querySelector('[data-live-stage]').textContent=livingStage===1?'02 / ORBITAL VIEW':'03 / EARTH';liveNav.querySelector('button').textContent=livingStage===1?'← Deep space':'← Orbital view'}
+ if(liveHit){liveHit.setAttribute('aria-label',livingStage===1?'Approach Earth':'Enter the solar system');liveHit.querySelector('span').textContent=livingStage===1?'APPROACH EARTH ↗':'EXPLORE ↗'}
+ const u=new URL(location.href);if(livingStage)u.searchParams.set('stage',livingStage===1?'orbit':'earth');else u.searchParams.delete('stage');history.replaceState(null,'',u);
+}
 
 const advancedModes=['spatial','travel','clusters','starlight','atmosphere'];
 let motionIntensity=motionParams.has('intensity')&&Number.isFinite(Number(motionParams.get('intensity')))?Math.max(0,Math.min(1,Number(motionParams.get('intensity'))/100)):1;
@@ -307,27 +316,18 @@ function astronomyState(date=new Date()){
   return astroMemo={date,earth:e.elon,moon:m.lon,moonLat:m.lat,phase,illum,decl:sun.dec,sunLon,alt,season};
  }catch(err){astroError=true;return null}
 }
+
 function mountLivingExplore(){
- const st=document.createElement('style');st.textContent='#living-hit{position:fixed;z-index:97;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;color:#b7cbe3;min-width:70px;min-height:70px;cursor:pointer;pointer-events:auto;padding:0}#living-hit span{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:10px/1.4 system-ui;letter-spacing:.12em;opacity:0;transition:opacity .3s}#living-hit:hover span,#living-hit:focus-visible span{opacity:1}#living-hit:focus-visible{outline:1px solid #a5c1e3;outline-offset:3px}#living-dialog{position:fixed;z-index:2147483010;inset:0;display:grid;place-items:center;background:rgba(2,5,11,.82);backdrop-filter:blur(8px);padding:16px;overflow:auto;color:#e7edf5;font:13px/1.5 system-ui}#living-dialog[hidden],#living-hit[hidden]{display:none!important}#living-dialog section{position:relative;width:min(670px,100%);padding:25px;border:1px solid #b7c5db30;border-radius:20px;background:#0b111c;box-sizing:border-box}#living-dialog h2{font:500 clamp(23px,4vw,35px)/1.2 system-ui;margin:6px 0 8px;color:#e7edf5}#living-dialog p{margin:6px 0;color:#aab8ca;font:13px/1.5 system-ui}#living-dialog .living-view{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px}#living-dialog canvas{width:100%;max-width:280px;aspect-ratio:1;display:block;margin:auto}#living-dialog dl{margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px 15px}#living-dialog dt{font-size:10px;letter-spacing:.06em;color:#8498b2;text-transform:uppercase}#living-dialog dd{margin:0;font-size:15px;color:#e7edf5}#living-dialog button{border:1px solid #ffffff28;border-radius:8px;background:#ffffff09;color:#eef3fa;padding:8px 12px;font:12px system-ui;cursor:pointer}#living-dialog .living-close{position:absolute;right:15px;top:15px}#living-dialog small{font:10px/1.4 monospace;letter-spacing:.12em;color:#8ca1be}#living-dialog a{color:#afc4e3;text-decoration:underline}#living-dialog .living-time{font:500 28px/1.2 system-ui;font-variant-numeric:tabular-nums;color:#e7edf5}#living-dialog .living-legend{font-size:11px} @media(max-width:550px){#living-dialog .living-view{grid-template-columns:1fr;gap:4px}#living-dialog section{padding:16px}#living-dialog canvas{max-width:210px}}';document.head.append(st);
- const hit=document.createElement('button');hit.id='living-hit';hit.type='button';hit.hidden=true;hit.setAttribute('aria-label','Explore the current Sun, Earth and Moon positions');hit.innerHTML='<span>YOU ARE HERE ↗</span>';document.body.append(hit);liveHit=hit;
- const dlg=document.createElement('div');dlg.id='living-dialog';dlg.hidden=true;dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('aria-label','You Are Here — A Living Solar System');
- dlg.innerHTML='<section><button class="living-close" type="button" aria-label="Close solar system">Close ×</button><small>YOU ARE HERE · LIVE SOLAR SYSTEM</small><h2>Somewhere in the universe.</h2><p>지금 이 순간, 지구 위의 런던.</p><div class="living-view"><canvas id="living-globe" width="360" height="360" aria-label="Earth day and night, London marker"></canvas><div><p class="living-time" id="living-time">—</p><p id="living-date"></p><dl><div><dt>Location</dt><dd>London, Earth</dd></div><div><dt>Season</dt><dd id="living-season">—</dd></div><div><dt>Sun above horizon</dt><dd id="living-alt">—</dd></div><div><dt>Moon illumination</dt><dd id="living-moon">—</dd></div><div><dt>Earth longitude</dt><dd id="living-earth-longitude">—</dd></div><div><dt>Moon phase angle</dt><dd id="living-phase">—</dd></div></dl></div></div><p class="living-legend">51.5074° N · 0.1278° W · London city centre. Actual ephemerides; schematic scales and projection.</p><p class="living-legend">Astronomical calculation: <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine (MIT)</a>. Planet imagery: Solar System Scope (CC BY 4.0).</p></section>';
- document.body.append(dlg);
- const close=()=>{livingOpen=false;dlg.hidden=true;hit.focus()};
+ const st=document.createElement('style');st.textContent='#living-hit{position:fixed;z-index:98;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;color:#b7cbe3;min-width:48px;min-height:48px;cursor:pointer;pointer-events:auto;padding:0}#living-hit span{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:10px/1.4 system-ui;letter-spacing:.12em;opacity:0;transition:opacity .25s}#living-hit:hover span,#living-hit:focus-visible span{opacity:1}#living-hit:focus-visible{outline:1px solid #a5c1e3;outline-offset:3px}#living-hit[hidden],#living-nav[hidden]{display:none!important}#living-nav{position:fixed;z-index:2147483010;inset:0;pointer-events:none;color:#cbd9eb;font:11px/1.5 system-ui}#living-nav .living-nav-top{position:absolute;top:30px;left:clamp(18px,5vw,80px);right:clamp(18px,5vw,80px);display:flex;align-items:center;gap:18px}#living-nav button{pointer-events:auto;border:0;border-bottom:1px solid #a5b6cc66;border-radius:0;background:transparent;color:#dce8f7;padding:7px 0;font:12px system-ui;cursor:pointer}#living-nav [data-live-stage]{letter-spacing:.18em;color:#8ba1bf}#living-nav .living-exit{margin-left:auto}#living-nav .living-nav-foot{position:absolute;left:clamp(18px,5vw,80px);right:clamp(18px,5vw,80px);bottom:24px;color:#8294af;letter-spacing:.08em;font-size:9px;display:flex;justify-content:space-between;gap:12px}#living-nav a{pointer-events:auto;color:#9aacc5;text-decoration:underline}html.living-explore :is(main,header.editorial-header,footer,.hdr-veil,#motion-lab,#motion-restore){opacity:0!important;pointer-events:none!important;visibility:hidden!important}html.living-explore{overflow:hidden}html.living-explore body{overflow:hidden}html.cur-on #living-nav :is(button,a),html.cur-on #living-hit{cursor:pointer!important}html.living-explore #space-layer{display:block!important}';document.head.append(st);
+ const hit=document.createElement('button');hit.id='living-hit';hit.type='button';hit.hidden=true;hit.setAttribute('aria-label','Enter the solar system');hit.innerHTML='<span>EXPLORE ↗</span>';document.body.append(hit);liveHit=hit;
+ const nav=document.createElement('div');nav.id='living-nav';nav.hidden=true;nav.innerHTML='<div class="living-nav-top"><button type="button" class="living-back">← Deep space</button><span data-live-stage>02 / ORBITAL VIEW</span><button type="button" class="living-exit">Return to portfolio ×</button></div><div class="living-nav-foot"><span>YOU ARE HERE / LIVE EPHEMERIDES · NOT TO SCALE</span><a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine · MIT</a></div>';document.body.append(nav);liveNav=nav;
  hit.onpointerenter=()=>livingHover=true;hit.onpointerleave=()=>livingHover=false;hit.onfocus=()=>livingHover=true;hit.onblur=()=>livingHover=false;
- hit.onclick=()=>{livingOpen=true;dlg.hidden=false;liveRefresh();dlg.querySelector('button').focus()};
- dlg.querySelector('.living-close').onclick=close;dlg.onclick=e=>{if(e.target===dlg)close()};
- dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}if(e.key==='Tab'){const list=[...dlg.querySelectorAll('button,a[href]')],first=list[0],last=list[list.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
- let globeTime=0;
- liveRefresh=()=>{if(!livingOpen)return;const date=new Date(),a=astronomyState(date),fmt=(options)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',...options}).format(date);
-  dlg.querySelector('#living-time').textContent=fmt({hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  dlg.querySelector('#living-date').textContent=fmt({weekday:'long',day:'numeric',month:'long',year:'numeric',timeZoneName:'short'});
-  if(!a){dlg.querySelector('#living-season').textContent=astroError?'Unavailable':'Calculating…';return}
-  dlg.querySelector('#living-season').textContent=a.season;dlg.querySelector('#living-alt').textContent=a.alt.toFixed(1)+'° · '+(a.alt>=0?'Day':'Night');dlg.querySelector('#living-moon').textContent=(a.illum*100).toFixed(1)+'%';dlg.querySelector('#living-earth-longitude').textContent=a.earth.toFixed(2)+'°';dlg.querySelector('#living-phase').textContent=a.phase.toFixed(2)+'°';
-  if(Date.now()-globeTime>1000&&liveGlobe){if(liveGlobe(dlg.querySelector('#living-globe'),a))globeTime=Date.now()}
- };
- setInterval(()=>{if(livingOpen)liveRefresh()},1000);
- return {hit,dlg};
+ hit.onclick=()=>{if(celestial.mode==='living'&&livingStage<2){setLivingStage(livingStage+1);if(livingStage===2)nav.querySelector('button').focus({preventScroll:true})}};
+ nav.querySelector('.living-back').onclick=()=>{setLivingStage(livingStage-1);if(!livingStage)hit.focus({preventScroll:true})};
+ nav.querySelector('.living-exit').onclick=()=>{setLivingStage(0);hit.focus({preventScroll:true})};
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&livingStage>0){e.preventDefault();e.stopImmediatePropagation();setLivingStage(livingStage-1)}},true);
+ if(livingStage)setLivingStage(livingStage);
+ return {hit,dlg:nav};
 }
 
 function mountMotionPreview(){
@@ -371,7 +371,7 @@ function mountMotionPreview(){
  panel.querySelector('#motion-stars-on').onchange=e=>{celestial.stars=e.target.checked;sync()};
  panel.querySelector('#motion-sky-on').onchange=e=>{if(e.target.checked){celestial.mode=lastSky;if(lastSky==='living')loadAstronomy()}else{lastSky=celestial.mode;celestial.mode='off'}sync()};
  const opts=panel.querySelector('.motion-options'),slider=panel.querySelector('#motion-speed');
- function sync(){panel.querySelector('#motion-stars-on').checked=celestial.stars;panel.querySelector('#motion-sky-on').checked=celestial.mode!=='off';panel.querySelector('#motion-composition').textContent=(celestial.stars?'★ '+motionOptions.find(x=>x[0]===starMotion)[1]:'별 OFF')+'  /  '+(celestial.mode==='off'?'천체 OFF':'◎ '+celestialOptions.find(x=>x[0]===celestial.mode)[1]);if(liveHit)liveHit.hidden=celestial.mode!=='living';for(const b of opts.children)b.setAttribute('aria-pressed',String(b.dataset.motion===starMotion));panel.querySelector('#motion-description').textContent=motionOptions.find(x=>x[0]===starMotion)[2];slider.value=starSpeed;panel.querySelector('#motion-value').textContent=starSpeed.toFixed(1)+'×';const u=new URL(location.href);u.searchParams.set('motion',starMotion);u.searchParams.set('starSpeed',starSpeed);u.searchParams.set('intensity',Math.round(motionIntensity*100));panel.querySelector('#motion-intensity').value=Math.round(motionIntensity*100);panel.querySelector('#motion-intensity-value').textContent=Math.round(motionIntensity*100)+'%';panel.querySelector('#motion-intensity-label').style.display=advancedModes.includes(starMotion)?'flex':'none';u.searchParams.set('celestial',celestial.mode);
+ function sync(){panel.querySelector('#motion-stars-on').checked=celestial.stars;panel.querySelector('#motion-sky-on').checked=celestial.mode!=='off';panel.querySelector('#motion-composition').textContent=(celestial.stars?'★ '+motionOptions.find(x=>x[0]===starMotion)[1]:'별 OFF')+'  /  '+(celestial.mode==='off'?'천체 OFF':'◎ '+celestialOptions.find(x=>x[0]===celestial.mode)[1]);if(celestial.mode!=='living'&&livingStage)setLivingStage(0);if(liveHit)liveHit.hidden=celestial.mode!=='living'||livingStage===2;for(const b of opts.children)b.setAttribute('aria-pressed',String(b.dataset.motion===starMotion));panel.querySelector('#motion-description').textContent=motionOptions.find(x=>x[0]===starMotion)[2];slider.value=starSpeed;panel.querySelector('#motion-value').textContent=starSpeed.toFixed(1)+'×';const u=new URL(location.href);u.searchParams.set('motion',starMotion);u.searchParams.set('starSpeed',starSpeed);u.searchParams.set('intensity',Math.round(motionIntensity*100));panel.querySelector('#motion-intensity').value=Math.round(motionIntensity*100);panel.querySelector('#motion-intensity-value').textContent=Math.round(motionIntensity*100)+'%';panel.querySelector('#motion-intensity-label').style.display=advancedModes.includes(starMotion)?'flex':'none';u.searchParams.set('celestial',celestial.mode);
  for(const [key,param] of [['opacity','planetOpacity'],['scale','planetScale'],['x','planetX'],['y','planetY'],['speed','orbitSpeed']])u.searchParams.set(param,Math.round(celestial[key]*100));
  u.searchParams.set('orbitLines',celestial.lines?'1':'0');u.searchParams.set('showStars',celestial.stars?'1':'0');
  for(const b of celestialBtns.children)b.setAttribute('aria-pressed',String(b.dataset.celestial===celestial.mode));
@@ -576,7 +576,7 @@ function createCelestialLayer(doc){
  function drawLiveGlobe(cv,a){
   loadMap('earth');loadMap('clouds');
   if(!imagery.earth)return false;
-  const c=cv.getContext('2d'),N=cv.width,R=N*.36,C=N/2,lat0=18*rad,slat=a.decl*rad,slon=a.sunLon*rad,im=c.createImageData(N,N),data=imagery.earth,clouds=imagery.clouds;
+  const c=cv.getContext('2d'),N=cv.width,R=N*.48,C=N/2,lat0=18*rad,slat=a.decl*rad,slon=a.sunLon*rad,im=c.createImageData(N,N),data=imagery.earth,clouds=imagery.clouds;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const nx=(x-C)/R,ny=(C-y)/R,q=nx*nx+ny*ny;if(q>1)continue;
    const z=Math.sqrt(1-q),lat=Math.asin(clamp(ny*Math.cos(lat0)+z*Math.sin(lat0),-1,1)),lon=Math.atan2(nx,z*Math.cos(lat0)-ny*Math.sin(lat0));
@@ -586,12 +586,11 @@ function createCelestialLayer(doc){
    im.data[p+3]=Math.round(clamp((1-q)*N)*255);
   }
   c.clearRect(0,0,N,N);c.putImageData(im,0,0);
-  const lat=51.5074*rad,lon=-.1278*rad,lx=C+R*Math.cos(lat)*Math.sin(lon),ly=C-R*(Math.sin(lat)*Math.cos(lat0)-Math.cos(lat)*Math.cos(lon)*Math.sin(lat0));
-  c.strokeStyle='#b9d8f6';c.lineWidth=.8;c.beginPath();c.arc(lx,ly,6,0,Math.PI*2);c.stroke();c.fillStyle='#f2f7ff';c.beginPath();c.arc(lx,ly,2.6,0,Math.PI*2);c.fill();
-  c.beginPath();c.moveTo(lx+6,ly);c.lineTo(lx+38,ly-27);c.lineTo(N-12,ly-27);c.stroke();c.font='12px system-ui';c.textAlign='right';c.fillText('LONDON',N-13,ly-32);
   return true;
  }
  liveGlobe=drawLiveGlobe;
+ const liveEarthCanvas=doc.createElement('canvas');liveEarthCanvas.width=liveEarthCanvas.height=512;let globeStamp=0,globeReady=false;
+ const ease=x=>x*x*(3-2*x),mix=(a,b,p)=>a+(b-a)*p;
 
  function render(w,h,t,px,py,settings){
   if(liveHit&&settings.mode!=='living')liveHit.hidden=true;
@@ -601,17 +600,48 @@ function createCelestialLayer(doc){
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
   const base=Math.min(w,h)*settings.scale,x=w*settings.x+px*12,y=h*settings.y+py*10,tilt=-.35;
   if(settings.mode==='living'){
-   const a=astronomyState(),orbitR=base*.30,orbitY=orbitR*.65,angle=-.25;
-   if(liveHit){liveHit.hidden=!document.documentElement.classList.contains('dark');liveHit.style.left=x+'px';liveHit.style.top=y+'px';liveHit.style.width=Math.max(74,orbitR*2.55)+'px';liveHit.style.height=Math.max(74,orbitR*1.9)+'px'}
-   const reveal=livingHover||livingOpen;
-   const r=base*.040;sun(x,y,r,t,.65);
+   const now=performance.now(),dt=livingFrame?Math.min(.07,(now-livingFrame)/1000):0;livingFrame=now;
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)livingView=livingStage;else livingView+=(livingStage-livingView)*(1-Math.exp(-dt*3.3));
+   if(Math.abs(livingView-livingStage)<.003)livingView=livingStage;
+   const p=ease(clamp(livingView)),q=ease(clamp(livingView-1)),a=astronomyState(),small=Math.min(w,h),portrait=w<h*.85;
+   const ox=mix(x,w*.50,p),oy=mix(y,h*.48,p),orbitR=mix(base*.30,small*.34,p),orbitY=orbitR*.55,angle=-.25,sunR=mix(base*.04,small*.052,p);
+   const ep=a?position(ox,oy,orbitR,orbitY,angle,-a.earth*rad):[ox+orbitR,oy],moonR=mix(base*.06,small*.074,p),mp=a?position(ep[0],ep[1],moonR,moonR*.65,angle,-a.moon*rad):[ep[0]+moonR,ep[1]];
+   const eRadius=mix(base*.018,small*.026,p),gx=portrait?w*.50:w*.34,gy=portrait?h*.37:h*.50,gr=Math.min(w*(portrait?.32:.23),h*.31);
+   const ex=mix(ep[0],gx,q),ey=mix(ep[1],gy,q),er=mix(eRadius,gr,q);
+   if(liveHit){liveHit.hidden=livingStage===2||(!livingStage&&!document.documentElement.classList.contains('dark'));liveHit.style.left=(livingStage?ex:ox)+'px';liveHit.style.top=(livingStage?ey:oy)+'px';liveHit.style.width=Math.max(livingStage?52:74,livingStage?er*2+26:orbitR*2.55)+'px';liveHit.style.height=Math.max(livingStage?52:74,livingStage?er*2+26:orbitR*1.9)+'px'}
+   ctx.save();ctx.globalAlpha=1-q;
+   if(q<.998){
+    sun(ox,oy,sunR,t,.65);
+    if(a){
+     if(settings.lines&&(livingHover||livingStage>0||p>.01)){orbit(ox,oy,orbitR,orbitY,angle,'150,180,222',.42);orbit(ep[0],ep[1],moonR,moonR*.65,angle,'150,180,222',.35)}
+     sphere('rock',mp[0],mp[1],mix(base*.0055,small*.007,p),.06);
+     if(livingHover||p>.01){ctx.font='10px system-ui';ctx.fillStyle='rgba(185,205,230,.9)';ctx.fillText('SUN',ox+sunR+7,oy);ctx.fillText('EARTH',ep[0]+eRadius+7,ep[1]-8);ctx.fillText('MOON',mp[0]+7,mp[1]+12)}
+     if(p>.80){ctx.font='10px monospace';ctx.fillStyle='#8197b3';ctx.fillText('HELIOCENTRIC LONGITUDE '+a.earth.toFixed(2)+'°',Math.max(18,ox-orbitR),Math.min(h-60,oy+orbitR*.85));ctx.fillText('MOON PHASE '+a.phase.toFixed(2)+'°',Math.max(18,ox-orbitR),Math.min(h-44,oy+orbitR*.85+15))}
+    }else{ctx.font='10px system-ui';ctx.fillStyle='#adc1da';ctx.fillText(astroError?'Ephemerides unavailable':'Calculating…',ox+sunR+7,oy)}
+   }
+   ctx.restore();
    if(a){
-    const ep=position(x,y,orbitR,orbitY,angle,-a.earth*rad);
-    const moonR=base*.060,mp=position(ep[0],ep[1],moonR,moonR*.65,angle,-a.moon*rad);
-    if(settings.lines&&reveal){orbit(x,y,orbitR,orbitY,angle,'150,180,222',.45);orbit(ep[0],ep[1],moonR,moonR*.65,angle,'150,180,222',.38)}
-    sphere('ocean',ep[0],ep[1],base*.018,.24);sphere('rock',mp[0],mp[1],base*.0055,.06);
-    if(reveal){ctx.font='10px system-ui';ctx.fillStyle='rgba(185,205,230,.9)';ctx.fillText('SUN',x+r+5,y);ctx.fillText('EARTH',ep[0]+base*.025,ep[1]-5);ctx.fillText('MOON',mp[0]+6,mp[1]+10)}
-   }else if(reveal){ctx.font='10px system-ui';ctx.fillStyle='#adc1da';ctx.fillText(astroError?'Ephemerides unavailable':'Calculating…',x+r+5,y)}
+    if(q>.01&&(!globeReady||Date.now()-globeStamp>2000)){globeReady=drawLiveGlobe(liveEarthCanvas,a);if(globeReady)globeStamp=Date.now()}
+    if(q<.02||!globeReady)sphere('ocean',ex,ey,er,.24);else{
+     glow(ex,ey,er*1.12,'85,151,235',.11);const sz=er/.48;ctx.drawImage(liveEarthCanvas,ex-sz/2,ey-sz/2,sz,sz);
+    }
+    if(q>.67){
+     ctx.save();ctx.globalAlpha=clamp((q-.67)/.33);
+     const lat=51.5074*rad,lon=-.1278*rad,lat0=18*rad,lx=ex+er*Math.cos(lat)*Math.sin(lon),ly=ey-er*(Math.sin(lat)*Math.cos(lat0)-Math.cos(lat)*Math.cos(lon)*Math.sin(lat0));
+     const tx=portrait?Math.max(24,w*.10):Math.min(w-210,gx+gr+w*.055),ty=portrait?Math.min(h-195,gy+gr+45):Math.max(105,gy-gr*.48);
+     ctx.strokeStyle='rgba(190,217,246,.75)';ctx.lineWidth=.9;ctx.beginPath();ctx.arc(lx,ly,7,0,tau);ctx.stroke();ctx.fillStyle='#edf7ff';ctx.beginPath();ctx.arc(lx,ly,2.7,0,tau);ctx.fill();
+     ctx.beginPath();ctx.moveTo(lx+7,ly);if(portrait){ctx.lineTo(gx+gr*.79,ly+18);ctx.lineTo(gx+gr*.79,ty-20);ctx.lineTo(tx,ty-20)}else{ctx.lineTo(tx-27,ty-11);ctx.lineTo(Math.min(w-22,tx+Math.min(200,w-tx-25)),ty-11)}ctx.stroke();
+     const fmt=o=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',...o}).format(a.date);
+     ctx.textAlign='left';ctx.fillStyle='#8ba4c2';ctx.font='10px monospace';ctx.fillText('CURRENT LOCATION',tx,ty-20*(portrait?1:1)-5);
+     ctx.fillStyle='#edf3fb';ctx.font=(portrait?'27':'36')+'px system-ui';ctx.fillText('London, UK',tx,ty+24);
+     ctx.font='11px monospace';ctx.fillStyle='#8ba4c2';ctx.fillText('51.5074° N / 0.1278° W',tx,ty+45);
+     ctx.font=(portrait?'34':'44')+'px monospace';ctx.fillStyle='#e7f1ff';ctx.fillText(fmt({hour:'2-digit',minute:'2-digit',second:'2-digit'}),tx,ty+103);
+     ctx.font='11px monospace';ctx.fillStyle='#9cb0cc';ctx.fillText(fmt({day:'2-digit',month:'short',year:'numeric',timeZoneName:'short'}).toUpperCase(),tx,ty+125);
+     ctx.fillText((a.alt>=0?'LOCAL DAY':'LOCAL NIGHT')+' / '+a.season.toUpperCase()+' (ASTRONOMICAL)',tx,ty+145);
+     ctx.fillText('MOON ILLUMINATION '+(a.illum*100).toFixed(1)+'%',tx,ty+165);
+     ctx.restore();
+    }
+   }
   }else if(settings.mode==='limb'){
    const r=base*.105,xx=x,yy=y;
    if(settings.lines)orbit(xx,yy,r*3.6,r*1.7,-.56,'132,172,225',.18);
@@ -668,7 +698,7 @@ const palette=getComputedStyle(d.documentElement),colors=['--g1','--g2','--g3','
 function render(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;const moving=!paused&&!reduce.matches&&!d.hidden;if(moving){t+=dt*speed/100;starClock+=dt*speed/100*starSpeed;orbitClock+=dt*celestial.speed;px+=(tx-px)*.025;py+=(ty-py)*.025}ctx.globalAlpha=1;ctx.fillStyle='#03050b';ctx.fillRect(0,0,w,h);ctx.globalAlpha=light/100;if(['color','edge','shadow'].includes(mode)){const scale=extra.size/100,amp=extra.amplitude/100,base=Math.max(w,h),lights=[[colors[0],.10,.16,.45,0],[colors[1],.92,.26,.43,2],[colors[2],.72,.94,.46,4],[colors[3],.16,.86,.36,6]];ctx.save();for(const [col,x,y,r,phase] of lights){glow(w*x+Math.sin(t*.23+phase)*base*.14*amp,h*y+Math.cos(t*.19+phase)*base*.12*amp,base*r*scale,adjustColor(col,extra.hue,extra.saturation,extra.tone))}ctx.restore();}
 if(mode==='nebula'){glow(w*.72+Math.sin(t*.06)*w*.025,h*.32,w*.52,'#15274a');glow(w*.26,h*.78,w*.43,'#201330');glow(w*.63,h*.58,w*.26,'#0b2630')}else if(mode==='deep')glow(w*.77,h*.25,w*.52,'#0a1729');else if(mode==='orbit'){ctx.globalAlpha=light/100;const r=Math.max(w,h)*.63,x=w*extra.planetX/100,y=h*extra.planetY/100;ctx.save();ctx.translate(px*4,py*4);const g=ctx.createRadialGradient(x-r*.6,y-r*.7,0,x,y,r);g.addColorStop(0,'#0d1b2f');g.addColorStop(.65,'#060b14');g.addColorStop(1,'#020308');ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fillStyle=g;ctx.fill();ctx.globalAlpha=light/100*extra.planetLight/100;ctx.shadowColor='#7aafff';ctx.shadowBlur=13;ctx.strokeStyle='#315279';ctx.lineWidth=1.3;ctx.stroke();ctx.restore()}
 if(mode==='edge'||mode==='shadow'){const layer=planet;const lc=layer.getContext('2d');lc.setTransform(1,0,0,1,0,0);lc.clearRect(0,0,layer.width,layer.height);lc.globalCompositeOperation='source-over';lc.filter='none';lc.shadowBlur=0;lc.setTransform(c.width/w,0,0,c.height/h,0,0);const r=Math.max(w,h)*.72,x=w*.86+r,y=h*.63;lc.beginPath();lc.arc(x,y,r,0,6.283);const g=lc.createRadialGradient(x-r*.7,y-r*.55,0,x,y,r);g.addColorStop(0,'#132337');g.addColorStop(.7,'#040810');g.addColorStop(1,'#010207');lc.fillStyle=g;lc.fill();if(mode==='edge'){lc.strokeStyle='#537aa0';lc.lineWidth=.7;lc.shadowColor='#8fbaff';lc.shadowBlur=12;lc.stroke()}else{lc.shadowBlur=60;lc.shadowColor='#5480ad';lc.strokeStyle='#172b40';lc.lineWidth=18;lc.stroke()}lc.globalCompositeOperation='destination-in';const mask=lc.createLinearGradient(w*.82,0,w,0);mask.addColorStop(0,'transparent');mask.addColorStop(.7,'#000');mask.addColorStop(1,'#000');lc.fillStyle=mask;lc.fillRect(0,0,w,h);/* Fade around visible text, including after scrolling. */lc.globalCompositeOperation='destination-out';lc.filter='blur(24px)';lc.fillStyle='#000';for(const box of safeBoxes){lc.fillRect(box.left-35,box.top-25,box.width+70,box.height+50)}ctx.globalAlpha=light/100;ctx.drawImage(layer,0,0,w,h)}
-const sky=celestialLayer.render(w,h,orbitClock,px,py,celestial);if(sky){ctx.globalAlpha=celestial.opacity;ctx.drawImage(sky,0,0,w,h);ctx.globalAlpha=1}
+const sky=celestialLayer.render(w,h,orbitClock,px,py,celestial);if(sky){ctx.globalAlpha=celestial.mode==='living'&&livingStage>0?1:celestial.opacity;ctx.drawImage(sky,0,0,w,h);ctx.globalAlpha=1}
 if(celestial.stars&&advancedModes.includes(starMotion)){studies.draw(ctx,w,h,starClock,px,py,wnd.scrollY,starMotion,motionIntensity,moving)}else if(celestial.stars)for(const s of stars){const z=.15+s.z*s.z,offset=starOffset(s,z,starClock),x=((s.x*w+offset[0]+px*z*16)%w+w)%w,y=((s.y*h+offset[1]+py*z*12-wnd.scrollY*.012*z)%h+h)%h;ctx.globalAlpha=(['color','edge','shadow'].includes(mode)?extra.stars/100:1)*light/100*(.18+z*.55)*(moving?.84+Math.sin(t*.65+s.p)*.16:1);ctx.fillStyle='#c1d0e8';ctx.beginPath();ctx.arc(x,y,.25+s.z*.85,0,6.283);ctx.fill()}ctx.globalAlpha=1;raf=wnd.requestAnimationFrame(render)}resize();measure();const onResize=()=>{resize();measure()};wnd.addEventListener('resize',onResize);wnd.addEventListener('pointermove',pointer,{passive:true});raf=wnd.requestAnimationFrame(render);dispose=()=>{wnd.cancelAnimationFrame(raf);wnd.removeEventListener('scroll',measure);wnd.removeEventListener('resize',onResize);wnd.removeEventListener('pointermove',pointer);c.remove();style.remove()}}
 build();mountMotionPreview();addEventListener('pagehide',()=>dispose());
 })();
