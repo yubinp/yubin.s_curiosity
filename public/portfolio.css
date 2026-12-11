@@ -830,6 +830,36 @@ html body .editorial-header .theme::before{content:"";width:16px;height:16px;bac
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z'/%3E%3C/svg%3E") center/contain no-repeat}
 
+
+/* Header study · remove the glass surface and scrolling blur veil.
+   Keep layout, scroll visibility, adaptive text colour and the mobile menu. */
+header.editorial-header,
+html.hdr-js header.editorial-header,
+html.hdr-js.hdr-scrolled header.editorial-header,
+.editorial-header nav {
+  background:transparent;
+  border-bottom-color:transparent;
+  box-shadow:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+html.hdr-js header.editorial-header::before{content:none}
+html.hdr-js .hdr-veil{display:none}
+html.hdr-js.hdr-scrolled header.editorial-header.menu-open,
+html.hdr-js header.editorial-header.menu-open{
+  background:var(--bg);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+@media(max-width:760px){
+  .editorial-header.menu-open nav{
+    background:var(--bg);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    box-shadow:none;
+  }
+}
+
 /* ===== 2.5.0 · Case pages + Lab: the same rules as Home =====
    Skim   eyebrow → Boldonse headline → question → lead. Read only these and the case still makes sense,
           so they are the only big, bright text. Everything else is one quiet size.

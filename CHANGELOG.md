@@ -21,6 +21,10 @@
 - Before → after at 1440px, not counting mock screens: CTR 13 → 6 type sizes, 35 → 2 blur layers, 12 → 0 texts under 11px. Catalina 12 → 6, 26 → 2, 15 → 0. Admin 14 → 6, 11 → 2, 25 → 0. Lab 12 → 5, 3 → 1, 11 → 0.
 - Checked: 14 sizes (320×568 to 2560×1440) × CTR, Catalina, Admin, Lab × English and Korean — no sideways scroll, nothing wider than the screen, no clipped text, no text under 12px, no console errors. Light theme looked at. Home and About are pixel-identical to 2.4.0 above the footer. check-edges: 0 off the edge.
 
+## 2.4.1 · 네비게이션 글래스 제거 — 2026-12-11
+- Remove the header glass surface, border and scrolling blur veil. Preserve scroll behaviour, adaptive text colour and opaque mobile expanded menu.
+- No star-motion experiments or case content changes included. Browser edge and contrast checks not run.
+
 ## 2.4.0 · 홈 케이스 시트 — 2026-12-10
 - Home is now option E from the hero preview: full-screen title with a "3 cases" cue, then one sheet per case that sticks and stacks as you scroll. The next sheet slides over the previous one, which shrinks and dims.
 - Each sheet: number · name · year, title, one metric line, the three questions I asked, "Read case →", and a thumbnail built from the case's own screens (CTR and Catalina crops as WebP; Admin keeps its illustrative UI, labelled).
