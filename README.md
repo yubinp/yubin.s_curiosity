@@ -1,6 +1,6 @@
 # Yubin Park — Product Design
 
-Current version: **2.6.0 · 사람 말투로 다시 쓴 케이스 문장** (2026-12-11). Previous: 2.5.0 · 케이스 페이지 완성도.
+Current version: **2.7.0 · 케이스 페이지 그리드: 폭 두 개** (2026-12-11). Previous: 2.6.0 · 사람 말투로 다시 쓴 케이스 문장.
 
 Hidden door: on the About page in Korean, drag the footer name onto the logo to open `versions.html` (desktop only). The page lists the major versions first, with every version under a fold. History in [CHANGELOG.md](CHANGELOG.md).
 

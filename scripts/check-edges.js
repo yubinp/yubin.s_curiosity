@@ -12,7 +12,11 @@ for(const w of WIDTHS){const p=await (await b.newContext({viewport:{width:w,heig
    const L=R(document.querySelector('.editorial-header .brand'))[0];
    const Rt=R([...document.querySelectorAll('.editorial-header > *')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').pop())[1];
    const off=[];const check=(n,e)=>{const [l,r]=R(e);if(Math.abs(l-L)>1||Math.abs(r-Rt)>1)off.push(n+' '+l+'–'+r)};
-   [...document.querySelector('main').children].forEach(c=>{if(!c.getClientRects().length||getComputedStyle(c).position==='fixed')return;check(String(c.className||c.tagName).split(' ')[0],c)});
+   // 2.7.0: on case pages wider than 1100px the hero, the role/scope rows and the next-case card start on the chapter line instead of the page edge
+   const caseGrid=['ctr','krust','system'].includes(document.documentElement.dataset.gpage)&&innerWidth>=1101;
+   const sc=document.querySelector('.story-content');const CL=sc?R(sc)[0]:L;
+   const checkFrom=(n,e,left)=>{const [l,r]=R(e);if(Math.abs(l-left)>1||Math.abs(r-Rt)>1)off.push(n+' '+l+'–'+r)};
+   [...document.querySelector('main').children].forEach(c=>{if(!c.getClientRects().length||getComputedStyle(c).position==='fixed')return;const n=String(c.className||c.tagName).split(' ')[0];if(caseGrid&&['case-hero','case-overview','next-case'].includes(n))checkFrom(n,c,CL);else check(n,c)});
    const fl=[...document.querySelector('footer').children].filter(c=>c.getClientRects().length);
    if(fl.length){const a=R(fl[0])[0],z=R(fl[fl.length-1])[1];if(Math.abs(a-L)>1||Math.abs(z-Rt)>1)off.push('footer content '+a+'–'+z)}
    return {edge:L+'–'+Rt,off}});
