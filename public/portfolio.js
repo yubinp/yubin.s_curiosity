@@ -265,11 +265,13 @@ const celestialOptions=[
  ['system','C · Orbital System','여러 천체가 서로 다른 타원 궤도를 따라 공전'],
  ['eclipse','D · Eclipse','항성 앞을 지나는 어두운 행성과 코로나'],
  ['moons','E · Distant Worlds','서로 다른 거리에 놓인 행성과 위성 · 궤도선 없는 공간감'],
- ['atlas','F · Celestial Atlas','비스듬한 궤도면과 미세한 항성 지도']
+ ['atlas','F · Celestial Atlas','비스듬한 궤도면과 미세한 항성 지도'],
+ ['living','G · You Are Here','현재 날짜와 시각의 태양·지구·달 · 발견하면 런던으로 확대']
 ];
 const readNum=(k,def,min,max)=>motionParams.has(k)&&Number.isFinite(Number(motionParams.get(k)))?Math.min(max,Math.max(min,Number(motionParams.get(k)))):def;
 const celestial={mode:celestialOptions.some(x=>x[0]===motionParams.get('celestial'))?motionParams.get('celestial'):'off',opacity:readNum('planetOpacity',90,0,100)/100,scale:readNum('planetScale',48,10,300)/100,x:readNum('planetX',83,0,120)/100,y:readNum('planetY',27,-20,120)/100,speed:readNum('orbitSpeed',100,0,300)/100,lines:motionParams.get('orbitLines')!=='0',stars:motionParams.get('showStars')!=='0'};
 let orbitClock=0;
+let livingHover=false,livingOpen=false,liveGlobe=null,liveHit=null,liveRefresh=null;
 
 const advancedModes=['spatial','travel','clusters','starlight','atmosphere'];
 let motionIntensity=motionParams.has('intensity')&&Number.isFinite(Number(motionParams.get('intensity')))?Math.max(0,Math.min(1,Number(motionParams.get('intensity'))/100)):1;
@@ -285,6 +287,49 @@ function starOffset(s,z,t){
  const k=starMotion==='hybrid'?(s.z<.65?.12+s.z*.45:1+Math.pow((s.z-.65)/.35,2)*12):v;
  return [k*(Math.sin(a+omega*t)-Math.sin(a))/omega,k*(Math.cos(a)-Math.cos(a+omega*t))/omega];
 }
+
+const rad=Math.PI/180,wrapDegrees=x=>((x%360)+360)%360;
+let astroPromise=null,astroMemo=null,astroError=false;
+function loadAstronomy(){
+ if(window.Astronomy)return;
+ if(astroPromise)return;
+ astroPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='assets/celestial/astronomy.browser.min.js';s.onload=resolve;s.onerror=reject;document.head.append(s)}).catch(()=>{astroError=true;});
+}
+function astronomyState(date=new Date()){
+ const A=window.Astronomy;if(!A){loadAstronomy();return null}
+ if(astroMemo&&Math.abs(date.getTime()-astroMemo.date.getTime())<1000)return astroMemo;
+ try{
+  const e=A.Ecliptic(A.HelioVector('Earth',date)),m=A.EclipticGeoMoon(date),observer=new A.Observer(51.5074,-.1278,0);
+  const sun=A.Equator('Sun',date,observer,true,true),alt=A.Horizon(date,observer,sun.ra,sun.dec,'normal').altitude;
+  const phase=A.MoonPhase(date),illum=A.Illumination('Moon',date).phase_fraction;
+  const sunLon=wrapDegrees(sun.ra*15-A.SiderealTime(date)*15+180)-180;
+  const solarLon=wrapDegrees(e.elon+180),season=solarLon<90?'Spring':solarLon<180?'Summer':solarLon<270?'Autumn':'Winter';
+  return astroMemo={date,earth:e.elon,moon:m.lon,moonLat:m.lat,phase,illum,decl:sun.dec,sunLon,alt,season};
+ }catch(err){astroError=true;return null}
+}
+function mountLivingExplore(){
+ const st=document.createElement('style');st.textContent='#living-hit{position:fixed;z-index:97;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;color:#b7cbe3;min-width:70px;min-height:70px;cursor:pointer;pointer-events:auto;padding:0}#living-hit span{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:10px/1.4 system-ui;letter-spacing:.12em;opacity:0;transition:opacity .3s}#living-hit:hover span,#living-hit:focus-visible span{opacity:1}#living-hit:focus-visible{outline:1px solid #a5c1e3;outline-offset:3px}#living-dialog{position:fixed;z-index:2147483010;inset:0;display:grid;place-items:center;background:rgba(2,5,11,.82);backdrop-filter:blur(8px);padding:16px;overflow:auto;color:#e7edf5;font:13px/1.5 system-ui}#living-dialog[hidden],#living-hit[hidden]{display:none!important}#living-dialog section{position:relative;width:min(670px,100%);padding:25px;border:1px solid #b7c5db30;border-radius:20px;background:#0b111c;box-sizing:border-box}#living-dialog h2{font:500 clamp(23px,4vw,35px)/1.2 system-ui;margin:6px 0 8px;color:#e7edf5}#living-dialog p{margin:6px 0;color:#aab8ca;font:13px/1.5 system-ui}#living-dialog .living-view{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px}#living-dialog canvas{width:100%;max-width:280px;aspect-ratio:1;display:block;margin:auto}#living-dialog dl{margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px 15px}#living-dialog dt{font-size:10px;letter-spacing:.06em;color:#8498b2;text-transform:uppercase}#living-dialog dd{margin:0;font-size:15px;color:#e7edf5}#living-dialog button{border:1px solid #ffffff28;border-radius:8px;background:#ffffff09;color:#eef3fa;padding:8px 12px;font:12px system-ui;cursor:pointer}#living-dialog .living-close{position:absolute;right:15px;top:15px}#living-dialog small{font:10px/1.4 monospace;letter-spacing:.12em;color:#8ca1be}#living-dialog a{color:#afc4e3;text-decoration:underline}#living-dialog .living-time{font:500 28px/1.2 system-ui;font-variant-numeric:tabular-nums;color:#e7edf5}#living-dialog .living-legend{font-size:11px} @media(max-width:550px){#living-dialog .living-view{grid-template-columns:1fr;gap:4px}#living-dialog section{padding:16px}#living-dialog canvas{max-width:210px}}';document.head.append(st);
+ const hit=document.createElement('button');hit.id='living-hit';hit.type='button';hit.hidden=true;hit.setAttribute('aria-label','Explore the current Sun, Earth and Moon positions');hit.innerHTML='<span>YOU ARE HERE ↗</span>';document.body.append(hit);liveHit=hit;
+ const dlg=document.createElement('div');dlg.id='living-dialog';dlg.hidden=true;dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('aria-label','You Are Here — A Living Solar System');
+ dlg.innerHTML='<section><button class="living-close" type="button" aria-label="Close solar system">Close ×</button><small>YOU ARE HERE · LIVE SOLAR SYSTEM</small><h2>Somewhere in the universe.</h2><p>지금 이 순간, 지구 위의 런던.</p><div class="living-view"><canvas id="living-globe" width="360" height="360" aria-label="Earth day and night, London marker"></canvas><div><p class="living-time" id="living-time">—</p><p id="living-date"></p><dl><div><dt>Location</dt><dd>London, Earth</dd></div><div><dt>Season</dt><dd id="living-season">—</dd></div><div><dt>Sun above horizon</dt><dd id="living-alt">—</dd></div><div><dt>Moon illumination</dt><dd id="living-moon">—</dd></div><div><dt>Earth longitude</dt><dd id="living-earth-longitude">—</dd></div><div><dt>Moon phase angle</dt><dd id="living-phase">—</dd></div></dl></div></div><p class="living-legend">51.5074° N · 0.1278° W · London city centre. Actual ephemerides; schematic scales and projection.</p><p class="living-legend">Astronomical calculation: <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine (MIT)</a>. Planet imagery: Solar System Scope (CC BY 4.0).</p></section>';
+ document.body.append(dlg);
+ const close=()=>{livingOpen=false;dlg.hidden=true;hit.focus()};
+ hit.onpointerenter=()=>livingHover=true;hit.onpointerleave=()=>livingHover=false;hit.onfocus=()=>livingHover=true;hit.onblur=()=>livingHover=false;
+ hit.onclick=()=>{livingOpen=true;dlg.hidden=false;liveRefresh();dlg.querySelector('button').focus()};
+ dlg.querySelector('.living-close').onclick=close;dlg.onclick=e=>{if(e.target===dlg)close()};
+ dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}if(e.key==='Tab'){const list=[...dlg.querySelectorAll('button,a[href]')],first=list[0],last=list[list.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+ let globeTime=0;
+ liveRefresh=()=>{if(!livingOpen)return;const date=new Date(),a=astronomyState(date),fmt=(options)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',...options}).format(date);
+  dlg.querySelector('#living-time').textContent=fmt({hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  dlg.querySelector('#living-date').textContent=fmt({weekday:'long',day:'numeric',month:'long',year:'numeric',timeZoneName:'short'});
+  if(!a){dlg.querySelector('#living-season').textContent=astroError?'Unavailable':'Calculating…';return}
+  dlg.querySelector('#living-season').textContent=a.season;dlg.querySelector('#living-alt').textContent=a.alt.toFixed(1)+'° · '+(a.alt>=0?'Day':'Night');dlg.querySelector('#living-moon').textContent=(a.illum*100).toFixed(1)+'%';dlg.querySelector('#living-earth-longitude').textContent=a.earth.toFixed(2)+'°';dlg.querySelector('#living-phase').textContent=a.phase.toFixed(2)+'°';
+  if(Date.now()-globeTime>1000&&liveGlobe){if(liveGlobe(dlg.querySelector('#living-globe'),a))globeTime=Date.now()}
+ };
+ setInterval(()=>{if(livingOpen)liveRefresh()},1000);
+ return {hit,dlg};
+}
+
 function mountMotionPreview(){
  if(!motionPreview)return;
  const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,nofollow';document.head.append(robots);
@@ -294,37 +339,54 @@ function mountMotionPreview(){
  document.head.append(style);
  panel.innerHTML='<small>BACKGROUND / MOTION STUDY</small><h2>별의 움직임 비교</h2><p>실제 포트폴리오 · 다크 모드에서 비교</p><div class="motion-options"></div><p id="motion-description"></p><label>속도 <input id="motion-speed" type="range" min="0" max="3" step=".1" aria-label="별의 이동 속도"><output id="motion-value"></output></label><label id="motion-intensity-label">효과 강도 <input id="motion-intensity" type="range" min="0" max="100" step="5" aria-label="새 효과 강도"><output id="motion-intensity-value"></output></label><div class="motion-actions"><button id="motion-reset">초기 위치</button><button id="motion-hide">화면만 보기</button><button id="motion-copy">링크 복사</button></div><p id="motion-status" aria-live="polite">천체와 별은 독립 조절 가능. 별을 끄고 천체만 비교하거나 함께 합성해.</p>';
  panel.querySelector('h2').textContent='Space layers · 비교 실험';
- const starFields=document.createElement('details');starFields.open=celestial.mode==='off';starFields.innerHTML='<summary>01 · 별 효과</summary>';
- for(const selector of ['.motion-options','#motion-description','label:not(#motion-intensity-label)','#motion-intensity-label']){const el=panel.querySelector(selector);if(el)starFields.append(el)}
+ const topbar=document.createElement('div');topbar.id='motion-drag';topbar.innerHTML='<span>⋮⋮ 패널 이동</span><button type="button" id="motion-dock">오른쪽으로</button><button type="button" id="motion-minimize">−</button>';panel.prepend(topbar);
+ const combined=document.createElement('div');combined.id='motion-combined';combined.innerHTML='<label class="celestial-check"><span>별 효과 켜기</span><input id="motion-stars-on" type="checkbox"></label><label class="celestial-check"><span>천체 레이어 켜기</span><input id="motion-sky-on" type="checkbox"></label><p id="motion-composition"></p>';panel.insertBefore(combined,panel.querySelector('.motion-options'));
+ let lastSky=celestial.mode==='off'?'limb':celestial.mode;
+
+ const starFields=document.createElement('details');starFields.open=false;starFields.innerHTML='<summary>01 · 별 효과</summary>';
+ for(const selector of ['.motion-options','#motion-description','label:has(#motion-speed)','#motion-intensity-label']){const el=panel.querySelector(selector);if(el)starFields.append(el)}
  panel.insertBefore(starFields,panel.querySelector('.motion-actions'));
- const skyFields=document.createElement('details');skyFields.open=celestial.mode!=='off';skyFields.innerHTML='<summary>02 · 천체와 궤도</summary><div class="celestial-options"></div><p id="celestial-desc"></p><div id="celestial-controls"></div>';
+ const skyFields=document.createElement('details');skyFields.open=true;skyFields.innerHTML='<summary>02 · 천체와 궤도</summary><div class="celestial-options"></div><p id="celestial-desc"></p><div id="celestial-controls"></div>';
  panel.insertBefore(skyFields,panel.querySelector('.motion-actions'));
  const extras=document.createElement('style');extras.textContent='#motion-lab details{margin:10px 0;border-top:1px solid #ffffff25;padding-top:8px}#motion-lab summary{cursor:pointer;font:600 13px/1.5 system-ui;padding:3px 0}#motion-lab .celestial-options{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px}#motion-lab .celestial-options button:first-child{grid-column:1/-1}#motion-lab label.celestial-check{justify-content:space-between}#motion-lab label.celestial-check input{width:auto;flex:none}#motion-lab #celestial-controls label{font-size:12px;margin:8px 0}#motion-lab #celestial-controls label>span{min-width:68px}#motion-lab #celestial-controls input[type=range]{flex:1}';document.head.append(extras);
+ extras.textContent+='#motion-lab{left:16px;right:auto;bottom:16px;width:min(340px,calc(100vw - 32px));max-height:min(76dvh,700px);z-index:2147483005}#motion-drag{display:flex;align-items:center;gap:6px;margin-bottom:9px;touch-action:none;cursor:grab;font:11px system-ui;color:#aebbd0}#motion-drag span{flex:1}#motion-lab #motion-drag button{font-size:10px;padding:5px 7px}#motion-combined{padding:7px 9px;border:1px solid #ffffff20;border-radius:8px;margin:10px 0}#motion-combined label{margin:5px 0}#motion-combined p{font-size:10px;margin:4px 0}#motion-lab.is-compact{max-height:150px;overflow:hidden}#motion-lab.is-compact>*:not(#motion-drag):not(#motion-combined){display:none}#motion-restore{left:16px;right:auto}html.cur-on :is(#motion-lab,#motion-restore,#living-dialog),html.cur-on :is(#motion-lab,#motion-restore,#living-dialog) *{cursor:auto!important}html.cur-on :is(#motion-lab,#motion-restore,#living-dialog) :is(button,summary,input[type=range],input[type=checkbox],a),html.cur-on #motion-restore{cursor:pointer!important}html.cur-on #motion-drag,html.cur-on #motion-drag span{cursor:grab!important}html.cur-on #living-hit{cursor:pointer!important}html.motion-ui-pointer .cur>*{opacity:0!important}';
  const credit=document.createElement('p');credit.style.fontSize='10px';credit.innerHTML='표면 지도: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener" style="color:#bfd2f2;text-decoration:underline">Solar System Scope</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:#bfd2f2">CC BY 4.0</a> · 구형 투영·조명 가공. <span id="celestial-asset-status"></span>';skyFields.append(credit);
  const celestialBtns=skyFields.querySelector('.celestial-options'),celestialControls=skyFields.querySelector('#celestial-controls');
- for(const [id,name] of celestialOptions){const b=document.createElement('button');b.type='button';b.dataset.celestial=id;b.textContent=name;b.onclick=()=>{celestial.mode=id;orbitClock=0;sync()};celestialBtns.append(b)}
+ for(const [id,name] of celestialOptions){const b=document.createElement('button');b.type='button';b.dataset.celestial=id;b.textContent=name;b.onclick=()=>{celestial.mode=id;if(id!=='off')lastSky=id;orbitClock=0;if(id==='living')loadAstronomy();sync()};celestialBtns.append(b)}
  const specs=[['opacity','천체 불투명도',0,100,1],['scale','천체 크기',10,300,2],['x','가로 위치',0,120,1],['y','세로 위치',-20,120,1],['speed','공전 속도',0,300,5]];
  for(const [key,name,min,max,step] of specs){const label=document.createElement('label');label.innerHTML='<span>'+name+'</span><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" aria-label="'+name+'"><output></output>';const input=label.querySelector('input');input.dataset.celestialControl=key;input.oninput=()=>{celestial[key]=Number(input.value)/100;sync()};celestialControls.append(label)}
- for(const [key,name] of [['lines','궤도선 표시'],['stars','별 레이어 표시']]){const label=document.createElement('label');label.className='celestial-check';label.innerHTML='<span>'+name+'</span><input type="checkbox" aria-label="'+name+'">';const input=label.querySelector('input');input.dataset.celestialControl=key;input.onchange=()=>{celestial[key]=input.checked;sync()};celestialControls.append(label)}
+ for(const [key,name] of [['lines','궤도선 표시']]){const label=document.createElement('label');label.className='celestial-check';label.innerHTML='<span>'+name+'</span><input type="checkbox" aria-label="'+name+'">';const input=label.querySelector('input');input.dataset.celestialControl=key;input.onchange=()=>{celestial[key]=input.checked;sync()};celestialControls.append(label)}
  const restore=document.createElement('button');restore.id='motion-restore';restore.textContent='모션 비교 열기';restore.hidden=true;
  document.body.append(panel,restore);
+ const {hit:livingButton,dlg:livingDialog}=mountLivingExplore();
+ for(const el of [panel,restore,livingDialog,livingButton]){el.addEventListener('pointerenter',()=>document.documentElement.classList.add('motion-ui-pointer'));el.addEventListener('pointerleave',()=>document.documentElement.classList.remove('motion-ui-pointer'))}
+ let drag=null,dockRight=false;
+ function dock(){panel.style.left=dockRight?'auto':'16px';panel.style.right=dockRight?'16px':'auto';panel.style.top='auto';panel.style.bottom='16px';panel.querySelector('#motion-dock').textContent=dockRight?'왼쪽으로':'오른쪽으로'}
+ topbar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const b=panel.getBoundingClientRect();drag={x:e.clientX-b.left,y:e.clientY-b.top};topbar.setPointerCapture(e.pointerId)});
+ topbar.addEventListener('pointermove',e=>{if(!drag)return;const b=panel.getBoundingClientRect();panel.style.left=Math.max(4,Math.min(innerWidth-b.width-4,e.clientX-drag.x))+'px';panel.style.top=Math.max(4,Math.min(innerHeight-b.height-4,e.clientY-drag.y))+'px';panel.style.right='auto';panel.style.bottom='auto'});
+ for(const evt of ['pointerup','pointercancel','lostpointercapture'])topbar.addEventListener(evt,()=>drag=null);
+ panel.querySelector('#motion-dock').onclick=()=>{dockRight=!dockRight;dock()};
+ panel.querySelector('#motion-minimize').onclick=()=>{const b=panel.classList.toggle('is-compact');panel.querySelector('#motion-minimize').textContent=b?'+':'−'};
+ addEventListener('resize',dock);
+ panel.querySelector('#motion-stars-on').onchange=e=>{celestial.stars=e.target.checked;sync()};
+ panel.querySelector('#motion-sky-on').onchange=e=>{if(e.target.checked){celestial.mode=lastSky;if(lastSky==='living')loadAstronomy()}else{lastSky=celestial.mode;celestial.mode='off'}sync()};
  const opts=panel.querySelector('.motion-options'),slider=panel.querySelector('#motion-speed');
- function sync(){for(const b of opts.children)b.setAttribute('aria-pressed',String(b.dataset.motion===starMotion));panel.querySelector('#motion-description').textContent=motionOptions.find(x=>x[0]===starMotion)[2];slider.value=starSpeed;panel.querySelector('#motion-value').textContent=starSpeed.toFixed(1)+'×';const u=new URL(location.href);u.searchParams.set('motion',starMotion);u.searchParams.set('starSpeed',starSpeed);u.searchParams.set('intensity',Math.round(motionIntensity*100));panel.querySelector('#motion-intensity').value=Math.round(motionIntensity*100);panel.querySelector('#motion-intensity-value').textContent=Math.round(motionIntensity*100)+'%';panel.querySelector('#motion-intensity-label').style.display=advancedModes.includes(starMotion)?'flex':'none';u.searchParams.set('celestial',celestial.mode);
+ function sync(){panel.querySelector('#motion-stars-on').checked=celestial.stars;panel.querySelector('#motion-sky-on').checked=celestial.mode!=='off';panel.querySelector('#motion-composition').textContent=(celestial.stars?'★ '+motionOptions.find(x=>x[0]===starMotion)[1]:'별 OFF')+'  /  '+(celestial.mode==='off'?'천체 OFF':'◎ '+celestialOptions.find(x=>x[0]===celestial.mode)[1]);if(liveHit)liveHit.hidden=celestial.mode!=='living';for(const b of opts.children)b.setAttribute('aria-pressed',String(b.dataset.motion===starMotion));panel.querySelector('#motion-description').textContent=motionOptions.find(x=>x[0]===starMotion)[2];slider.value=starSpeed;panel.querySelector('#motion-value').textContent=starSpeed.toFixed(1)+'×';const u=new URL(location.href);u.searchParams.set('motion',starMotion);u.searchParams.set('starSpeed',starSpeed);u.searchParams.set('intensity',Math.round(motionIntensity*100));panel.querySelector('#motion-intensity').value=Math.round(motionIntensity*100);panel.querySelector('#motion-intensity-value').textContent=Math.round(motionIntensity*100)+'%';panel.querySelector('#motion-intensity-label').style.display=advancedModes.includes(starMotion)?'flex':'none';u.searchParams.set('celestial',celestial.mode);
  for(const [key,param] of [['opacity','planetOpacity'],['scale','planetScale'],['x','planetX'],['y','planetY'],['speed','orbitSpeed']])u.searchParams.set(param,Math.round(celestial[key]*100));
  u.searchParams.set('orbitLines',celestial.lines?'1':'0');u.searchParams.set('showStars',celestial.stars?'1':'0');
  for(const b of celestialBtns.children)b.setAttribute('aria-pressed',String(b.dataset.celestial===celestial.mode));
  skyFields.querySelector('#celestial-desc').textContent=celestialOptions.find(x=>x[0]===celestial.mode)[2];
  for(const input of celestialControls.querySelectorAll('input')){const key=input.dataset.celestialControl;if(input.type==='checkbox'){input.checked=celestial[key]}else{input.value=Math.round(celestial[key]*100);input.nextElementSibling.textContent=Math.round(celestial[key]*100)+'%'}input.disabled=celestial.mode==='off'&&key!=='stars'}
  history.replaceState(null,'',u);}
- for(const [id,label] of motionOptions){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.motion=id;b.onclick=()=>{starMotion=id;starClock=0;sync()};opts.append(b)}
+ for(const [id,label] of motionOptions){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.motion=id;b.onclick=()=>{starMotion=id;celestial.stars=true;starClock=0;sync()};opts.append(b)}
  slider.oninput=()=>{starSpeed=Number(slider.value);sync()};
  panel.querySelector('#motion-intensity').oninput=e=>{motionIntensity=Number(e.target.value)/100;sync()};
  panel.querySelector('#motion-reset').onclick=()=>{starClock=0;orbitClock=0};
- panel.querySelector('#motion-hide').onclick=()=>{panel.hidden=true;restore.hidden=false};
+ panel.querySelector('#motion-hide').onclick=()=>{panel.hidden=true;restore.hidden=false;document.documentElement.classList.remove('motion-ui-pointer')};
  restore.onclick=()=>{panel.hidden=false;restore.hidden=true};
  panel.querySelector('#motion-copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);panel.querySelector('#motion-status').textContent='링크 복사 완료'}catch{panel.querySelector('#motion-status').textContent='주소창의 링크를 복사해줘.'}};
- addEventListener('keydown',e=>{if(e.key==='Escape'){panel.hidden=false;restore.hidden=true}});
- sync();
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!livingOpen){panel.hidden=false;restore.hidden=true}});
+ if(celestial.mode==='living')loadAstronomy();sync();
 }
 
 
@@ -510,13 +572,47 @@ function createCelestialLayer(doc){
    g.addColorStop(0,'rgba(255,189,99,.20)');g.addColorStop(1,'rgba(255,174,75,0)');ctx.strokeStyle=g;ctx.lineWidth=Math.max(.5,r*.012);ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.97,Math.sin(a)*r*.97);ctx.quadraticCurveTo(Math.cos(a+.025)*r*1.15,Math.sin(a+.025)*r*1.15,Math.cos(a)*len,Math.sin(a)*len);ctx.stroke();
   }ctx.restore();
  }
+ 
+ function drawLiveGlobe(cv,a){
+  loadMap('earth');loadMap('clouds');
+  if(!imagery.earth)return false;
+  const c=cv.getContext('2d'),N=cv.width,R=N*.36,C=N/2,lat0=18*rad,slat=a.decl*rad,slon=a.sunLon*rad,im=c.createImageData(N,N),data=imagery.earth,clouds=imagery.clouds;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const nx=(x-C)/R,ny=(C-y)/R,q=nx*nx+ny*ny;if(q>1)continue;
+   const z=Math.sqrt(1-q),lat=Math.asin(clamp(ny*Math.cos(lat0)+z*Math.sin(lat0),-1,1)),lon=Math.atan2(nx,z*Math.cos(lat0)-ny*Math.sin(lat0));
+   const ix=Math.floor(((lon/(Math.PI*2)+.5)%1+1)%1*1023),iy=Math.min(511,Math.max(0,Math.floor((.5-lat/Math.PI)*511))),k=(iy*1024+ix)*4,p=(y*N+x)*4;
+   const cosSun=Math.sin(lat)*Math.sin(slat)+Math.cos(lat)*Math.cos(slat)*Math.cos(lon-slon),lit=.09+.91*Math.pow(clamp((cosSun+.045)/1.045),.65),cloud=clouds?clamp((clouds[k]-30)/210)*.76:0;
+   for(let j=0;j<3;j++)im.data[p+j]=clamp((data[k+j]*(1-cloud)+[226,232,239][j]*cloud)*lit+Math.pow(1-z,5)*clamp(cosSun+.15)*[25,48,90][j],0,255);
+   im.data[p+3]=Math.round(clamp((1-q)*N)*255);
+  }
+  c.clearRect(0,0,N,N);c.putImageData(im,0,0);
+  const lat=51.5074*rad,lon=-.1278*rad,lx=C+R*Math.cos(lat)*Math.sin(lon),ly=C-R*(Math.sin(lat)*Math.cos(lat0)-Math.cos(lat)*Math.cos(lon)*Math.sin(lat0));
+  c.strokeStyle='#b9d8f6';c.lineWidth=.8;c.beginPath();c.arc(lx,ly,6,0,Math.PI*2);c.stroke();c.fillStyle='#f2f7ff';c.beginPath();c.arc(lx,ly,2.6,0,Math.PI*2);c.fill();
+  c.beginPath();c.moveTo(lx+6,ly);c.lineTo(lx+38,ly-27);c.lineTo(N-12,ly-27);c.stroke();c.font='12px system-ui';c.textAlign='right';c.fillText('LONDON',N-13,ly-32);
+  return true;
+ }
+ liveGlobe=drawLiveGlobe;
+
  function render(w,h,t,px,py,settings){
-  if(!ctx||settings.mode==='off'||settings.opacity<=0)return null;
+  if(liveHit&&settings.mode!=='living')liveHit.hidden=true;
+  if(!ctx||settings.mode==='off'||settings.opacity<=0){if(liveHit)liveHit.hidden=true;return null}
   const ratio=Math.min(1.5,window.devicePixelRatio||1),ww=Math.max(1,Math.round(w*ratio)),hh=Math.max(1,Math.round(h*ratio));
   if(layer.width!==ww||layer.height!==hh){layer.width=ww;layer.height=hh}
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
   const base=Math.min(w,h)*settings.scale,x=w*settings.x+px*12,y=h*settings.y+py*10,tilt=-.35;
-  if(settings.mode==='limb'){
+  if(settings.mode==='living'){
+   const a=astronomyState(),orbitR=base*.30,orbitY=orbitR*.65,angle=-.25;
+   if(liveHit){liveHit.hidden=!document.documentElement.classList.contains('dark');liveHit.style.left=x+'px';liveHit.style.top=y+'px';liveHit.style.width=Math.max(74,orbitR*2.55)+'px';liveHit.style.height=Math.max(74,orbitR*1.9)+'px'}
+   const reveal=livingHover||livingOpen;
+   const r=base*.040;sun(x,y,r,t,.65);
+   if(a){
+    const ep=position(x,y,orbitR,orbitY,angle,-a.earth*rad);
+    const moonR=base*.060,mp=position(ep[0],ep[1],moonR,moonR*.65,angle,-a.moon*rad);
+    if(settings.lines&&reveal){orbit(x,y,orbitR,orbitY,angle,'150,180,222',.45);orbit(ep[0],ep[1],moonR,moonR*.65,angle,'150,180,222',.38)}
+    sphere('ocean',ep[0],ep[1],base*.018,.24);sphere('rock',mp[0],mp[1],base*.0055,.06);
+    if(reveal){ctx.font='10px system-ui';ctx.fillStyle='rgba(185,205,230,.9)';ctx.fillText('SUN',x+r+5,y);ctx.fillText('EARTH',ep[0]+base*.025,ep[1]-5);ctx.fillText('MOON',mp[0]+6,mp[1]+10)}
+   }else if(reveal){ctx.font='10px system-ui';ctx.fillStyle='#adc1da';ctx.fillText(astroError?'Ephemerides unavailable':'Calculating…',x+r+5,y)}
+  }else if(settings.mode==='limb'){
    const r=base*.105,xx=x,yy=y;
    if(settings.lines)orbit(xx,yy,r*3.6,r*1.7,-.56,'132,172,225',.18);
    sphere('ocean',xx,yy,r,.9);
