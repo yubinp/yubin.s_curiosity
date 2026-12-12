@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Look lab · compare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0c0e;--ink:#eceef1;--muted:#8d9097;--edge:rgba(255,255,255,.09);--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 13px/1.3 Geist,system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:12px 16px;border-bottom:1px solid var(--edge)}
+.bar h1{font-size:13px;font-weight:600;margin:0 6px 0 0;letter-spacing:-.01em}
+.group{display:flex;align-items:center;gap:6px}
+.group>span{color:var(--muted);margin-right:2px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--edge)}
+.seg button{all:unset;cursor:pointer;padding:6px 10px;border-radius:7px;color:var(--muted);transition:background .18s var(--ease),color .18s var(--ease)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:#eceef1;color:#0b0c0e}
+label.chk{display:flex;align-items:center;gap:6px;color:var(--muted);cursor:pointer}
+.hint{margin-left:auto;color:var(--muted)}
+.grid{display:grid;gap:12px;padding:12px;height:calc(100% - var(--bar-h,58px))}
+.cell{display:flex;flex-direction:column;min-width:0;min-height:0}
+.cell header{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 8px}
+.cell header b{font-weight:600}
+.cell header a{color:var(--muted);text-decoration:none}
+.cell header a:hover{color:var(--ink)}
+.frame{position:relative;flex:1;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px var(--edge);background:#000}
+.frame iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <h1>Look lab</h1>
+  <div class="group"><span>Page</span><div class="seg" id="page">
+    <button data-v="index.html">Home</button><button data-v="ctr.html">CTR</button><button data-v="krust.html">Catalina</button><button data-v="system.html">Admin</button>
+  </div></div>
+  <div class="group"><span>Looks</span><div class="seg" id="looks" data-multi>
+    <button data-v="">Off</button><button data-v="a">A</button><button data-v="b">B</button><button data-v="c">C</button><button data-v="d">D</button>
+  </div></div>
+  <div class="group"><span>Width</span><div class="seg" id="width">
+    <button data-v="1440">1440</button><button data-v="1280">1280</button><button data-v="390">390</button>
+  </div></div>
+  <div class="group"><span>Lang</span><div class="seg" id="lang">
+    <button data-v="en">EN</button><button data-v="ko">KO</button>
+  </div></div>
+  <label class="chk"><input type="checkbox" id="sync" checked> Scroll together</label>
+  <span class="hint">A Precise dark · B Studio · C Lab notes · D Tactile</span>
+</div>
+<div class="grid" id="grid"></div>
+<script>
+(()=>{
+  const NAMES={'':'Original',a:'A · Precise dark',b:'B · Studio',c:'C · Lab notes',d:'D · Tactile'};
+  const q=new URLSearchParams(location.search);
+  const state={page:q.get('page')||'ctr.html',looks:(q.get('looks')??'a,b,c,d').split(',').filter(x=>x in NAMES),width:+(q.get('width')||1440),lang:q.get('lang')||'en',sync:true};
+  if(!state.looks.length)state.looks=['a','b','c','d'];
+  const grid=document.getElementById('grid');
+  const frames=[];let driver=null,lock=false;
+
+  const mark=()=>{
+    document.querySelectorAll('#page button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===state.page)));
+    document.querySelectorAll('#looks button').forEach(b=>b.setAttribute('aria-pressed',String(state.looks.includes(b.dataset.v))));
+    document.querySelectorAll('#width button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===state.width)));
+    document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===state.lang)));
+    const u=new URL(location.href);u.searchParams.set('page',state.page);u.searchParams.set('looks',state.looks.join(','));u.searchParams.set('width',state.width);u.searchParams.set('lang',state.lang);history.replaceState(null,'',u);
+  };
+
+  const fit=()=>{
+    document.documentElement.style.setProperty('--bar-h',document.getElementById('bar').offsetHeight+'px');
+    frames.forEach(f=>{const box=f.box.getBoundingClientRect();const s=Math.min(1,box.width/state.width);f.el.style.width=state.width+'px';f.el.style.height=(box.height/s)+'px';f.el.style.transform='scale('+s+')'});
+  };
+
+  const onScroll=f=>{
+    if(!state.sync||lock||driver!==f)return;
+    const w=f.el.contentWindow,d=w.document.documentElement;const max=d.scrollHeight-w.innerHeight;const r=max>0?w.scrollY/max:0;
+    lock=true;
+    frames.forEach(o=>{if(o===f)return;try{const ow=o.el.contentWindow,od=ow.document.documentElement;ow.scrollTo(0,r*(od.scrollHeight-ow.innerHeight))}catch(e){}});
+    requestAnimationFrame(()=>{lock=false});
+  };
+
+  const render=()=>{
+    try{localStorage.setItem('yubin-language',state.lang)}catch(e){}
+    grid.innerHTML='';frames.length=0;
+    grid.style.gridTemplateColumns='repeat('+state.looks.length+',minmax(0,1fr))';
+    state.looks.forEach(look=>{
+      const cell=document.createElement('section');cell.className='cell';
+      const src=state.page+(look?'?look='+look:'?look=');
+      cell.innerHTML='<header><b>'+NAMES[look]+'</b><a href="'+src+'" target="_blank" rel="noopener">Open ↗</a></header><div class="frame"><iframe title="'+NAMES[look]+'" src="'+src+'" loading="eager"></iframe></div>';
+      grid.appendChild(cell);
+      const f={el:cell.querySelector('iframe'),box:cell.querySelector('.frame'),look};
+      f.box.addEventListener('pointerenter',()=>{driver=f});
+      f.el.addEventListener('load',()=>{try{const w=f.el.contentWindow;w.addEventListener('scroll',()=>onScroll(f),{passive:true});w.addEventListener('pointermove',()=>{driver=f},{passive:true});w.addEventListener('wheel',()=>{driver=f},{passive:true})}catch(e){}});
+      frames.push(f);
+    });
+    mark();requestAnimationFrame(fit);
+  };
+
+  const pick=(id,fn)=>document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fn(b.dataset.v);});
+  pick('page',v=>{state.page=v;render()});
+  pick('width',v=>{state.width=+v;render()});
+  pick('lang',v=>{state.lang=v;render()});
+  pick('looks',v=>{const i=state.looks.indexOf(v);if(i===-1)state.looks.push(v);else if(state.looks.length>1)state.looks.splice(i,1);const order=['','a','b','c','d'];state.looks.sort((x,y)=>order.indexOf(x)-order.indexOf(y));render()});
+  document.getElementById('sync').addEventListener('change',e=>{state.sync=e.target.checked});
+  addEventListener('resize',fit);
+  render();
+})();
+</script>
+</body>
+</html>
